@@ -56,9 +56,9 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
       final product = await ref.read(inventoryProvider.notifier).getByBarcode(barcode);
       if (!mounted) return;
       if (product == null) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.tr('Product not found for barcode: $barcode')), backgroundColor: Colors.red));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${context.tr('Product not found for barcode')}: $barcode'), backgroundColor: Colors.red));
       } else if (product.quantity <= 0) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.tr('${product.name} is out of stock')), backgroundColor: Colors.orange));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${product.name} ${context.tr('is out of stock')}'), backgroundColor: Colors.orange));
       } else {
         final added = await ref.read(cartProvider.notifier).addItem(product);
         if (mounted) {
@@ -70,7 +70,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
         }
       }
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.tr('Barcode lookup failed: $error')), backgroundColor: Colors.red));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${context.tr('Barcode lookup failed')}: $error'), backgroundColor: Colors.red));
     } finally {
       await Future.delayed(const Duration(milliseconds: 500));
       if (mounted) setState(() { _isProcessing = false; _lastScanned = null; });
@@ -91,7 +91,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
         builder: (dialogContext) => StatefulBuilder(builder: (context, setDialogState) => AlertDialog(
           title: Text(context.tr('Complete payment')),
           content: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text(context.tr('Subtotal: ${subtotal.toStringAsFixed(2)}')),
+            Text('${context.tr('Subtotal')}: ${subtotal.toStringAsFixed(2)}'),
             const SizedBox(height: 12),
             TextField(controller: discountController, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Discount amount')),
             DropdownButtonFormField<String>(
@@ -107,7 +107,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
               onChanged: (v) => setDialogState(() => paymentMethod = v ?? 'Cash'),
             ),
             const SizedBox(height: 8),
-            Text(context.tr('Tax rate: ${AppConfig.taxPercent.toStringAsFixed(2)}%')),
+            Text('${context.tr('Tax rate')}: ${AppConfig.taxPercent.toStringAsFixed(2)}%'),
           ]),
           actions: [
             TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(context.tr('Cancel'))),
@@ -157,14 +157,14 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
       } catch (printError) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(context.tr('Sale saved, but receipt could not be opened: $printError'))),
+            SnackBar(content: Text('${context.tr('Sale saved, but receipt could not be opened')}: $printError')),
           );
         }
       }
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(context.tr('Could not complete sale: $error')), backgroundColor: Colors.red),
+          SnackBar(content: Text('${context.tr('Could not complete sale')}: $error'), backgroundColor: Colors.red),
         );
       }
     } finally {
@@ -424,11 +424,11 @@ class _CartItemCard extends ConsumerWidget {
                 children: [
                   Text(item.name,
                       style: const TextStyle(fontWeight: FontWeight.w600)),
-                  Text(context.tr('${AppConfig.formatMoney(item.price)} each'),
+                  Text('${AppConfig.formatMoney(item.price)} ${context.tr('each')}',
                       style:
                           const TextStyle(color: Colors.grey, fontSize: 12)),
                   // stock indicator
-                  Text(context.tr('Stock: $stock  |  In cart: $inCart'),
+                  Text('${context.tr('Stock')}: $stock  |  ${context.tr('In cart')}: $inCart',
                     style: TextStyle(
                       fontSize: 11,
                       color: atMax ? Colors.orange : Colors.grey,
@@ -463,7 +463,7 @@ class _CartItemCard extends ConsumerWidget {
                           if (!ok) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                content: Text(context.tr('${item.name} — only $stock in stock')),
+                                content: Text('${item.name} — ${context.tr('only')} $stock ${context.tr('in stock')}'),
                                 backgroundColor: Colors.orange,
                                 duration: const Duration(seconds: 2),
                               ),
