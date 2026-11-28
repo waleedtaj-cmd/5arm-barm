@@ -15,7 +15,7 @@ class BillsHistoryScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Bills History'),
+        title: Text(context.tr('Bills History')),
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
@@ -139,7 +139,7 @@ class _BillCard extends ConsumerWidget {
                           final confirm = await showDialog<bool>(
                             context: context,
                             builder: (_) => AlertDialog(
-                              title: const Text('Delete Bill'),
+                              title: Text(context.tr('Delete Bill')),
                               content: Text(
                                   'Delete ${bill.billNumber}?'),
                               actions: [
