@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'core/config/app_config.dart';
 import 'features/dashboard/providers/dashboard_provider.dart';
 import 'features/settings/screens/settings_screen.dart';
+import 'core/providers/app_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'features/inventory/screens/inventory_screen.dart';
 import 'features/billing/screens/billing_screen.dart';
@@ -10,7 +11,6 @@ import 'features/bills/screens/bills_history_screen.dart';
 
 // ─── Nav index provider ───────────────────────────────────
 final navIndexProvider = StateProvider<int>((ref) => 0);
-final localeProvider = StateProvider<Locale>((ref) => const Locale('en'));
 
 void main() {
   runApp(const ProviderScope(child: MyApp()));
