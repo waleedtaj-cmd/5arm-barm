@@ -280,7 +280,7 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(10),
                             ),
-                            prefixIcon: const Icon(Icons.currency_rupee),
+                            prefixIcon: const Icon(Icons.currency_exchange),
                           ),
                           validator: (v) {
                             if (v == null || v.isEmpty) return 'Required';
