@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import '../providers/billing_provider.dart';
@@ -52,16 +52,18 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
       final product = await ref.read(inventoryProvider.notifier).getByBarcode(barcode);
       if (!mounted) return;
       if (product == null) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Product not found for barcode: ' + barcode), backgroundColor: Colors.red));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Product not found for barcode: $barcode'), backgroundColor: Colors.red));
       } else if (product.quantity <= 0) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(product.name + ' is out of stock'), backgroundColor: Colors.orange));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${product.name} is out of stock'), backgroundColor: Colors.orange));
       } else {
         final added = await ref.read(cartProvider.notifier).addItem(product);
-        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(added ? product.name + ' added to cart' : product.name + ' — maximum stock reached'),
-          backgroundColor: added ? Colors.green : Colors.orange,
-          duration: const Duration(seconds: 1),
-        ));
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(added ? '${product.name} added to cart' : '${product.name} — maximum stock reached'),
+            backgroundColor: added ? Colors.green : Colors.orange,
+            duration: const Duration(seconds: 1),
+          ));
+        }
       }
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Barcode lookup failed: $error'), backgroundColor: Colors.red));
@@ -85,23 +87,23 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
         builder: (dialogContext) => StatefulBuilder(builder: (context, setDialogState) => AlertDialog(
           title: const Text('Complete payment'),
           content: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text('Subtotal: ' + subtotal.toStringAsFixed(2)),
+            Text('Subtotal: ${subtotal.toStringAsFixed(2)}'),
             const SizedBox(height: 12),
             TextField(controller: discountController, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Discount amount')),
             DropdownButtonFormField<String>(
-              value: discountType,
+              initialValue: discountType,
               decoration: const InputDecoration(labelText: 'Discount type'),
               items: const [DropdownMenuItem(value: 'fixed', child: Text('Fixed amount')), DropdownMenuItem(value: 'percent', child: Text('Percentage'))],
               onChanged: (v) => setDialogState(() => discountType = v ?? 'fixed'),
             ),
             DropdownButtonFormField<String>(
-              value: paymentMethod,
+              initialValue: paymentMethod,
               decoration: const InputDecoration(labelText: 'Payment method'),
               items: const ['Cash', 'Card', 'Bank transfer', 'Wallet'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
               onChanged: (v) => setDialogState(() => paymentMethod = v ?? 'Cash'),
             ),
             const SizedBox(height: 8),
-            Text('Tax rate: ' + AppConfig.taxPercent.toStringAsFixed(2) + '%'),
+            Text('Tax rate: ${AppConfig.taxPercent.toStringAsFixed(2)}%'),
           ]),
           actions: [
             TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
@@ -118,7 +120,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
       );
       discountController.dispose();
       if (options == null) return;
-      final billNumber = 'BILL-' + const Uuid().v4().substring(0, 8).toUpperCase();
+      final billNumber = 'BILL-${const Uuid().v4().substring(0, 8).toUpperCase()}';
       final bill = Bill(
         billNumber: billNumber,
         items: items.map((item) => BillItem(
@@ -417,7 +419,7 @@ class _CartItemCard extends ConsumerWidget {
                 children: [
                   Text(item.name,
                       style: const TextStyle(fontWeight: FontWeight.w600)),
-                  Text(AppConfig.formatMoney(item.price) + ' each',
+                  Text('${AppConfig.formatMoney(item.price)} each',
                       style:
                           const TextStyle(color: Colors.grey, fontSize: 12)),
                   // stock indicator
