@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/localization/app_strings.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:uuid/uuid.dart';
 import '../providers/inventory_provider.dart';
 import '../../../models/product.dart';
 import '../../../core/config/app_config.dart';
@@ -88,7 +89,9 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
     try {
       final product = Product(
         id: widget.existingProduct?.id,
-        barcode: _barcodeController.text.trim(),
+        barcode: _barcodeController.text.trim().isEmpty
+            ? 'MANUAL-${const Uuid().v4()}'
+            : _barcodeController.text.trim(),
         name: _nameController.text.trim(),
         price: double.parse(_priceController.text.trim()),
         costPrice: double.tryParse(_costPriceController.text.trim()) ?? 0,
@@ -126,7 +129,7 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // ── Barcode field ──────────────────────────
-              Text(tr(context, 'Barcode'),
+              Text(tr(context, 'Barcode (optional)'),
                 style: TextStyle(fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 6),
@@ -136,14 +139,12 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
                     child: TextFormField(
                       controller: _barcodeController,
                       decoration: InputDecoration(
-                        hintText: tr(context, 'Scan or type barcode'),
+                        hintText: tr(context, 'Leave empty if no barcode'),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
                         ),
                         prefixIcon: const Icon(Icons.qr_code),
                       ),
-                      validator: (v) =>
-                          v == null || v.isEmpty ? tr(context, 'Required') : null,
                     ),
                   ),
                   const SizedBox(width: 8),
