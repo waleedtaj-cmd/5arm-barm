@@ -37,15 +37,15 @@ class PdfService {
             child: pw.Row(children: [
               pw.Expanded(flex: 4, child: pw.Text(item.name, maxLines: 2)),
               pw.Expanded(child: pw.Text(item.quantity.toString(), textAlign: pw.TextAlign.center)),
-              pw.Expanded(flex: 2, child: pw.Text(currency + ' ' + item.subtotal.toStringAsFixed(2), textAlign: pw.TextAlign.right)),
+              pw.Expanded(flex: 2, child: pw.Text('$currency ${item.subtotal.toStringAsFixed(2)}', textAlign: pw.TextAlign.right)),
             ]),
           )),
           pw.Divider(),
-          _line('Subtotal', currency + ' ' + bill.subtotal.toStringAsFixed(2)),
-          if (bill.discountAmount > 0) _line('Discount', '- ' + currency + ' ' + bill.discountAmount.toStringAsFixed(2)),
-          if (bill.taxAmount > 0) _line('Tax', currency + ' ' + bill.taxAmount.toStringAsFixed(2)),
+          _line('Subtotal', '$currency ${bill.subtotal.toStringAsFixed(2)}'),
+          if (bill.discountAmount > 0) _line('Discount', '- $currency ${bill.discountAmount.toStringAsFixed(2)}'),
+          if (bill.taxAmount > 0) _line('Tax', '$currency ${bill.taxAmount.toStringAsFixed(2)}'),
           pw.Divider(thickness: 1.5),
-          _line('TOTAL', currency + ' ' + bill.totalAmount.toStringAsFixed(2), bold: true),
+          _line('TOTAL', '$currency ${bill.totalAmount.toStringAsFixed(2)}', bold: true),
           pw.SizedBox(height: 16),
           pw.Center(child: pw.Text(AppConfig.receiptFooter)),
         ],
@@ -53,7 +53,7 @@ class PdfService {
     ));
     await Printing.layoutPdf(
       onLayout: (format) async => pdf.save(),
-      name: bill.billNumber + '.pdf',
+      name: '${bill.billNumber}.pdf',
     );
   }
 
