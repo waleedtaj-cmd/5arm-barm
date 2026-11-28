@@ -213,7 +213,7 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
                                               );
                                           setState(() {});
                                         },
-                                        child: const Text('Retry'),
+                                        child: Text(context.tr('Retry')),
                                       ),
                                     ],
                                   ),
