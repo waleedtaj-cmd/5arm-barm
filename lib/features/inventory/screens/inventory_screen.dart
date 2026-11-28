@@ -65,7 +65,7 @@ class InventoryScreen extends ConsumerWidget {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AddProductScreen())),
         icon: const Icon(Icons.add),
-        label: const Text('Add product'),
+        label: Text(context.tr('Add product')),
       ),
     );
   }
@@ -101,11 +101,11 @@ class _ProductCard extends ConsumerWidget {
             await Navigator.push(context, MaterialPageRoute(builder: (_) => AddProductScreen(existingProduct: product)));
           } else if (value == 'delete' && product.id != null) {
             final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
-              title: const Text('Delete product?'),
+              title: Text(context.tr('Delete product?')),
               content: Text('Delete "${product.name}" from inventory?'),
               actions: [
                 TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-                FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete')),
+                FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(context.tr('Delete'))),
               ],
             ));
             if (ok == true) await ref.read(inventoryProvider.notifier).deleteProduct(product.id!);
@@ -113,7 +113,7 @@ class _ProductCard extends ConsumerWidget {
         },
         itemBuilder: (_) => const [
           PopupMenuItem(value: 'edit', child: Text('Edit')),
-          PopupMenuItem(value: 'delete', child: Text('Delete')),
+          PopupMenuItem(value: 'delete', child: Text(context.tr('Delete'))),
         ],
       ),
     ));
