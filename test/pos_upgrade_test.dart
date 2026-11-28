@@ -242,8 +242,13 @@ void main() {
         findsOneWidget,
       );
       await tester.enterText(find.byType(TextField), '١٠');
-      await tester.pump();
-      expect(find.text('الإجمالي: ج.م 90.00'), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(
+        find.text('الإجمالي: ج.م 90.00'),
+        findsOneWidget,
+        reason:
+            'Rendered payment text: ${tester.widgetList<Text>(find.byType(Text)).map((t) => t.data).toList()}',
+      );
     },
   );
   for (final language in ['ar', 'en']) {

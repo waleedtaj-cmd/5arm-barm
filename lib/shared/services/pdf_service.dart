@@ -23,16 +23,19 @@ class PdfService {
     String languageCode = 'ar',
   }) async {
     final strings = AppStrings(languageCode);
-    final fonts = await Future.wait([
-      rootBundle.load('assets/fonts/NotoSansArabic-Regular.ttf'),
-      rootBundle.load('assets/fonts/NotoSansArabic-Bold.ttf'),
-      rootBundle.load('assets/fonts/NotoSans-Regular.ttf'),
-      rootBundle.load('assets/fonts/NotoSans-Bold.ttf'),
-    ]);
-    final arabic = pw.Font.ttf(fonts[0]);
-    final arabicBold = pw.Font.ttf(fonts[1]);
-    final latin = pw.Font.ttf(fonts[2]);
-    final latinBold = pw.Font.ttf(fonts[3]);
+    // Load named assets directly: no positional list indexing in the receipt path.
+    final arabic = pw.Font.ttf(
+      await rootBundle.load('assets/fonts/NotoSansArabic-Regular.ttf'),
+    );
+    final arabicBold = pw.Font.ttf(
+      await rootBundle.load('assets/fonts/NotoSansArabic-Bold.ttf'),
+    );
+    final latin = pw.Font.ttf(
+      await rootBundle.load('assets/fonts/NotoSans-Regular.ttf'),
+    );
+    final latinBold = pw.Font.ttf(
+      await rootBundle.load('assets/fonts/NotoSans-Bold.ttf'),
+    );
     final pdf = pw.Document();
     final narrow = paperSize == '58';
     final fontSize = narrow ? 9.0 : 11.0;
