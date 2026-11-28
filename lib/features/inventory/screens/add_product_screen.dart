@@ -193,8 +193,8 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
                                       ),
                                       const SizedBox(height: 8),
                                       Text(
-                                        error.errorDetails?.message ??
-                                            'Camera error. Check permissions.',
+                                        tr(context, error.errorDetails?.message ??
+                                            'Camera error. Check permissions.'),
                                         style: const TextStyle(
                                           color: Colors.white,
                                           fontSize: 13,
