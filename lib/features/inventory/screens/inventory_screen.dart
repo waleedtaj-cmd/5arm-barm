@@ -21,7 +21,7 @@ class InventoryScreen extends ConsumerWidget {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
           child: TextField(
             onChanged: (value) => ref.read(inventorySearchProvider.notifier).state = value,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               prefixIcon: Icon(Icons.search),
               hintText: tr(context, 'Search by name, barcode or category'),
               border: OutlineInputBorder(),
