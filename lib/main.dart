@@ -72,7 +72,7 @@ class MainShell extends ConsumerWidget {
         selectedIndex: currentIndex,
         onDestinationSelected: (index) =>
             ref.read(navIndexProvider.notifier).state = index,
-        destinations: const [
+        destinations: [
           NavigationDestination(icon: Icon(Icons.dashboard), label: tr(context, 'Dashboard')),
           NavigationDestination(icon: Icon(Icons.inventory_2), label: tr(context, 'Inventory')),
           NavigationDestination(icon: Icon(Icons.point_of_sale), label: tr(context, 'Billing')),
