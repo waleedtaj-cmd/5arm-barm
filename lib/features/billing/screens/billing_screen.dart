@@ -385,7 +385,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                         ),
                       ),
                       Text(
-                        'Rs. ${total.toStringAsFixed(2)}',
+                        AppConfig.formatMoney(total),
                         style: const TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.bold,
@@ -448,7 +448,7 @@ class _CartItemCard extends ConsumerWidget {
                 children: [
                   Text(item.name,
                       style: const TextStyle(fontWeight: FontWeight.w600)),
-                  Text('Rs. ${item.price.toStringAsFixed(2)} each',
+                  Text(AppConfig.formatMoney(item.price) + ' each',
                       style:
                           const TextStyle(color: Colors.grey, fontSize: 12)),
                   // stock indicator
