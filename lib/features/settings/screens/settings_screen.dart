@@ -9,16 +9,54 @@ import '../../inventory/providers/inventory_provider.dart';
 import '../../bills/providers/bills_provider.dart';
 import '../../dashboard/providers/dashboard_provider.dart';
 
-class SettingsScreen extends ConsumerWidget {
+class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
   @override
-  Widget build(BuildContext context, WidgetRef ref) => Scaffold(
+  ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends ConsumerState<SettingsScreen> {
+  @override
+  void initState() {
+    super.initState();
+    _loadReceiptSize();
+  }
+
+  Future<void> _loadReceiptSize() async {
+    final size = await DatabaseHelper.instance.getSetting('receipt_paper_size', defaultValue: '80');
+    if (mounted) ref.read(receiptPaperSizeProvider.notifier).state = size == '58' ? '58' : '80';
+  }
+
+  Future<void> _saveReceiptSize(String size) async {
+    ref.read(receiptPaperSizeProvider.notifier).state = size;
+    await DatabaseHelper.instance.setSetting('receipt_paper_size', size);
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Receipt paper size set to $size mm')),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Settings')),
     body: ListView(children: [
       ListTile(title: const Text('Language'), trailing: SegmentedButton<String>(
         segments: const [ButtonSegment(value: 'en', label: Text('EN')), ButtonSegment(value: 'ar', label: Text('ع'))],
         selected: {ref.watch(localeProvider).languageCode},
         onSelectionChanged: (v) => ref.read(localeProvider.notifier).state = Locale(v.first))),
+      const Divider(),
+      ListTile(
+        leading: const Icon(Icons.receipt_long),
+        title: const Text('Receipt paper size'),
+        subtitle: const Text('Choose the width used for new and reprinted receipts'),
+        trailing: DropdownButton<String>(
+          value: ref.watch(receiptPaperSizeProvider),
+          items: const [
+            DropdownMenuItem(value: '80', child: Text('80 mm')),
+            DropdownMenuItem(value: '58', child: Text('58 mm')),
+          ],
+          onChanged: (value) { if (value != null) _saveReceiptSize(value); },
+        ),
+      ),
       const Divider(),
       ListTile(leading: const Icon(Icons.backup), title: const Text('Copy JSON backup'), onTap: () async {
         try { final data = await DatabaseHelper.instance.exportStoreData(); await Clipboard.setData(ClipboardData(text: jsonEncode(data)));
