@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import '../providers/inventory_provider.dart';
 import '../../../models/product.dart';
+import '../../../core/config/app_config.dart';
 
 class AddProductScreen extends ConsumerStatefulWidget {
   final Product? existingProduct;
@@ -81,26 +82,31 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
   }
 
   Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (!_formKey.currentState!.validate() || _isSaving) return;
     setState(() => _isSaving = true);
-
-    final product = Product(
-      id: widget.existingProduct?.id,
-      barcode: _barcodeController.text.trim(),
-      name: _nameController.text.trim(),
-      price: double.parse(_priceController.text.trim()),
-      costPrice: double.tryParse(_costPriceController.text.trim()) ?? 0,
-      category: _categoryController.text.trim().isEmpty ? 'General' : _categoryController.text.trim(),
-      quantity: int.parse(_quantityController.text.trim()),
-    );
-
-    if (isEditing) {
-      await ref.read(inventoryProvider.notifier).updateProduct(product);
-    } else {
-      await ref.read(inventoryProvider.notifier).addProduct(product);
+    try {
+      final product = Product(
+        id: widget.existingProduct?.id,
+        barcode: _barcodeController.text.trim(),
+        name: _nameController.text.trim(),
+        price: double.parse(_priceController.text.trim()),
+        costPrice: double.tryParse(_costPriceController.text.trim()) ?? 0,
+        category: _categoryController.text.trim().isEmpty ? 'General' : _categoryController.text.trim(),
+        quantity: int.parse(_quantityController.text.trim()),
+      );
+      if (isEditing) {
+        await ref.read(inventoryProvider.notifier).updateProduct(product);
+      } else {
+        await ref.read(inventoryProvider.notifier).addProduct(product);
+      }
+      if (mounted) Navigator.pop(context);
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not save product: $error'), backgroundColor: Colors.red),
+      );
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
     }
-
-    if (mounted) Navigator.pop(context);
   }
 
   @override
@@ -260,7 +266,7 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
-                          'Price (Rs.)',
+                          'Price (' + AppConfig.currencyCode + ')',
                           style: TextStyle(fontWeight: FontWeight.w600),
                         ),
                         const SizedBox(height: 6),
