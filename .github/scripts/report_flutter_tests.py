@@ -7,6 +7,7 @@ from collections import deque
 import json
 import sys
 
+diagnostic_title = sys.argv[1] if len(sys.argv) > 1 else "Flutter test diagnostic"
 tail = deque(maxlen=100)
 
 for line in sys.stdin:
@@ -37,4 +38,4 @@ diagnostic = "".join(tail)
 for offset in range(0, len(diagnostic), 2500):
     chunk = diagnostic[offset:offset + 2500]
     escaped = chunk.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
-    print(f"::notice title=Flutter test diagnostic::{escaped}", flush=True)
+    print(f"::notice title={diagnostic_title}::{escaped}", flush=True)
