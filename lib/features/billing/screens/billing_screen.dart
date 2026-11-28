@@ -10,6 +10,7 @@ import '../../../core/config/app_config.dart';
 import '../../../models/bill.dart';
 import '../../../shared/services/pdf_service.dart';
 import 'package:uuid/uuid.dart';
+import '../../../models/product.dart';
 
 class BillingScreen extends ConsumerStatefulWidget {
   const BillingScreen({super.key});
@@ -23,10 +24,12 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
   bool _isProcessing = false;
   MobileScannerController? _scannerController;
   String? _lastScanned;
+  final TextEditingController _quickSearchController = TextEditingController();
 
   @override
   void dispose() {
     _scannerController?.dispose();
+    _quickSearchController.dispose();
     super.dispose();
   }
 
@@ -74,6 +77,24 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
       await Future.delayed(const Duration(milliseconds: 500));
       if (mounted) setState(() { _isProcessing = false; _lastScanned = null; });
     }
+  }
+
+  Future<void> _addProductToCart(Product product) async {
+    if (_isProcessing) return;
+    if (product.quantity <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(tr(context, '${product.name} is out of stock')),
+        backgroundColor: Colors.orange,
+      ));
+      return;
+    }
+    final added = await ref.read(cartProvider.notifier).addItem(product);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(tr(context, added ? '${product.name} added to cart' : '${product.name} — maximum stock reached')),
+      backgroundColor: added ? Colors.green : Colors.orange,
+      duration: const Duration(milliseconds: 900),
+    ));
   }
 
   Future<void> _checkout() async {
@@ -175,6 +196,8 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
   Widget build(BuildContext context) {
     final cartItems = ref.watch(cartProvider);
     final total = ref.watch(cartTotalProvider);
+    final inventory = ref.watch(inventoryProvider);
+    final quickSearch = _quickSearchController.text.trim().toLowerCase();
 
     return Scaffold(
       appBar: AppBar(
@@ -286,7 +309,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                         children: [
                           Icon(Icons.qr_code_scanner, color: Colors.white),
                           SizedBox(width: 8),
-                          Text(tr(context, 'Tap to Scan Barcode'),
+                          Text(tr(context, 'Scan barcode (optional)'),
                             style: TextStyle(
                               color: Colors.white,
                               fontSize: 16,
@@ -296,6 +319,77 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                         ],
                       ),
               ),
+            ),
+          ),
+
+          // ── Quick product selection ───────────────────
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(tr(context, 'Quick select'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _quickSearchController,
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    hintText: tr(context, 'Search products by name'),
+                    prefixIcon: const Icon(Icons.search),
+                    isDense: true,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                SizedBox(
+                  height: 92,
+                  child: inventory.when(
+                    loading: () => const Center(child: CircularProgressIndicator()),
+                    error: (_, _) => Center(child: Text(tr(context, 'Could not load inventory'))),
+                    data: (products) {
+                      final matches = products.where((product) =>
+                        quickSearch.isEmpty ||
+                        product.name.toLowerCase().contains(quickSearch) ||
+                        product.category.toLowerCase().contains(quickSearch) ||
+                        product.barcode.toLowerCase().contains(quickSearch)
+                      ).toList();
+                      if (matches.isEmpty) return Center(child: Text(tr(context, 'No products available')));
+                      return ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: matches.length,
+                        separatorBuilder: (_, _) => const SizedBox(width: 8),
+                        itemBuilder: (context, index) {
+                          final product = matches[index];
+                          final available = product.quantity > 0;
+                          return SizedBox(
+                            width: 148,
+                            child: Card(
+                              margin: EdgeInsets.zero,
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(12),
+                                onTap: available ? () => _addProductToCart(product) : null,
+                                child: Padding(
+                                  padding: const EdgeInsets.all(8),
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(product.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
+                                      const SizedBox(height: 4),
+                                      Text(AppConfig.formatMoney(product.price), style: const TextStyle(color: Color(0xFF2563EB), fontWeight: FontWeight.bold)),
+                                      Text(tr(context, available ? 'Stock: ${product.quantity}' : 'Out of stock'), style: TextStyle(fontSize: 11, color: available ? Colors.grey : Colors.red)),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      );
+                    },
+                  ),
+                ),
+              ],
             ),
           ),
 
@@ -316,7 +410,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                           style: TextStyle(color: Colors.grey, fontSize: 16),
                         ),
                         SizedBox(height: 4),
-                        Text(tr(context, 'Scan a product to add it'),
+                        Text(tr(context, 'Search or choose a product above'),
                           style: TextStyle(color: Colors.grey),
                         ),
                       ],
