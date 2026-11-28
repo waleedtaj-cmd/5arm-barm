@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import '../providers/billing_provider.dart';
+import '../../bills/providers/bills_provider.dart';
 import '../../inventory/providers/inventory_provider.dart';
 import '../../../core/database/database_helper.dart';
 import '../../../models/bill.dart';
@@ -104,57 +105,44 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
 
   Future<void> _checkout() async {
     final items = ref.read(cartProvider);
-    if (items.isEmpty) return;
-
-    final total = ref.read(cartTotalProvider);
-    final billNumber =
-        'BILL-${const Uuid().v4().substring(0, 8).toUpperCase()}';
-
-    final bill = Bill(
-      billNumber: billNumber,
-      items: items,
-      totalAmount: total,
-      createdAt: DateTime.now(),
-    );
-
-    // Save bill to DB
-    await DatabaseHelper.instance.insertBill(bill);
-
-    // Deduct stock
-    for (final item in items) {
-      final product = await DatabaseHelper.instance.getProductByBarcode(
-        item.barcode,
+    if (items.isEmpty || _isProcessing) return;
+    setState(() => _isProcessing = true);
+    try {
+      final subtotal = items.fold<double>(0, (sum, item) => sum + item.subtotal);
+      final billNumber = 'BILL-${const Uuid().v4().substring(0, 8).toUpperCase()}';
+      final bill = Bill(
+        billNumber: billNumber,
+        items: items.map((item) => BillItem(
+          barcode: item.barcode, name: item.name, price: item.price,
+          costPrice: item.costPrice, quantity: item.quantity,
+        )).toList(),
+        subtotal: subtotal,
+        totalAmount: subtotal,
+        createdAt: DateTime.now(),
       );
-      if (product != null) {
-        await DatabaseHelper.instance.updateProductQuantity(
-          item.barcode,
-          product.quantity - item.quantity,
+      await DatabaseHelper.instance.completeSale(bill);
+      ref.invalidate(inventoryProvider);
+      ref.invalidate(billsProvider);
+      ref.read(cartProvider.notifier).clearCart();
+      if (_isScanning) {
+        await _scannerController?.dispose();
+        _scannerController = null;
+        if (mounted) setState(() => _isScanning = false);
+      }
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Sale completed successfully'), backgroundColor: Colors.green),
         );
       }
-    }
-
-    // Refresh inventory
-    ref.invalidate(inventoryProvider);
-
-    // Generate PDF
-    await PdfService.generateAndOpenBill(bill);
-
-    // Clear cart
-    ref.read(cartProvider.notifier).clearCart();
-
-    if (mounted) {
-      // close scanner if open
-      if (_isScanning) {
-        _scannerController?.dispose();
-        _scannerController = null;
-        setState(() => _isScanning = false);
+      await PdfService.generateAndOpenBill(bill);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not complete sale: $error'), backgroundColor: Colors.red),
+        );
       }
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Bill generated successfully!'),
-          backgroundColor: Colors.green,
-        ),
-      );
+    } finally {
+      if (mounted) setState(() => _isProcessing = false);
     }
   }
 
