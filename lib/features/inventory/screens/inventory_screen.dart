@@ -32,9 +32,9 @@ class InventoryScreen extends ConsumerWidget {
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Row(children: [
-            _FilterChip(label: 'All items', value: 'all', selected: filter, onSelected: (v) => ref.read(inventoryStockFilterProvider.notifier).state = v),
-            _FilterChip(label: 'Low stock', value: 'low', selected: filter, onSelected: (v) => ref.read(inventoryStockFilterProvider.notifier).state = v),
-            _FilterChip(label: 'Out of stock', value: 'out', selected: filter, onSelected: (v) => ref.read(inventoryStockFilterProvider.notifier).state = v),
+            _FilterChip(label: tr(context, 'All items'), value: 'all', selected: filter, onSelected: (v) => ref.read(inventoryStockFilterProvider.notifier).state = v),
+            _FilterChip(label: tr(context, 'Low stock'), value: 'low', selected: filter, onSelected: (v) => ref.read(inventoryStockFilterProvider.notifier).state = v),
+            _FilterChip(label: tr(context, 'Out of stock'), value: 'out', selected: filter, onSelected: (v) => ref.read(inventoryStockFilterProvider.notifier).state = v),
           ]),
         ),
         Expanded(child: inventory.when(
