@@ -417,7 +417,7 @@ class _CartItemCard extends ConsumerWidget {
                 children: [
                   Text(item.name,
                       style: const TextStyle(fontWeight: FontWeight.w600)),
-                  Text(AppConfig.formatMoney(item.price) + ' each',
+                  Text('${AppConfig.formatMoney(item.price)} each',
                       style:
                           const TextStyle(color: Colors.grey, fontSize: 12)),
                   // stock indicator
