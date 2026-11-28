@@ -93,7 +93,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
           content: Column(mainAxisSize: MainAxisSize.min, children: [
             Text('${context.tr('Subtotal')}: ${subtotal.toStringAsFixed(2)}'),
             const SizedBox(height: 12),
-            TextField(controller: discountController, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Discount amount')),
+            TextField(controller: discountController, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: context.tr('Discount amount'))),
             DropdownButtonFormField<String>(
               initialValue: discountType,
               decoration: InputDecoration(labelText: 'Discount type'),
@@ -102,7 +102,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
             ),
             DropdownButtonFormField<String>(
               initialValue: paymentMethod,
-              decoration: const InputDecoration(labelText: 'Payment method'),
+              decoration: InputDecoration(labelText: context.tr('Payment method')),
               items: ['Cash', 'Card', 'Bank transfer', 'Wallet'].map((v) => DropdownMenuItem(value: v, child: Text(context.tr(v)))).toList(),
               onChanged: (v) => setDialogState(() => paymentMethod = v ?? 'Cash'),
             ),
