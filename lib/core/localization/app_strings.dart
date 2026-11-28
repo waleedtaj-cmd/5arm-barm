@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 const Map<String, String> _arabic = {
+  "Today's sales": "مبيعات اليوم",
   "Dashboard": "لوحة التحكم",
   "Inventory": "المخزون",
   "Billing": "نقطة البيع",
@@ -77,6 +78,8 @@ String tr(BuildContext context, String value) {
   if (value.startsWith('Product not found for barcode: ')) return 'لم يتم العثور على منتج بالباركود: ${value.substring(31)}';
   if (value.endsWith(' is out of stock')) return 'المنتج ${value.substring(0, value.length - 16)} غير متوفر في المخزون';
   if (value.startsWith('Barcode lookup failed: ')) return 'فشل البحث بالباركود: ${value.substring(23)}';
+  if (value.startsWith('Bills today: ')) return 'فواتير اليوم: ' + value.substring(13);
+  if (value.startsWith('Estimated profit: ')) return 'الأرباح التقديرية: ' + value.substring(18);
   if (value.startsWith('Subtotal: ')) return 'المجموع الفرعي: ${value.substring(10)}';
   if (value.startsWith('Tax rate: ')) return 'نسبة الضريبة: ${value.substring(10)}';
   if (value.startsWith('Sale saved, but receipt could not be opened: ')) return 'تم حفظ البيع، لكن تعذّر فتح الإيصال: ${value.substring(45)}';
