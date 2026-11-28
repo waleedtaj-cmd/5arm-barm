@@ -117,7 +117,7 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(isEditing ? 'Edit Product' : 'Add Product')),
+      appBar: AppBar(title: Text(context.tr(isEditing ? 'Edit Product' : 'Add Product'))),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Form(
@@ -136,7 +136,7 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
                     child: TextFormField(
                       controller: _barcodeController,
                       decoration: InputDecoration(
-                        hintText: 'Scan or type barcode',
+                        hintText: context.tr('Scan or type barcode'),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
                         ),
@@ -194,7 +194,7 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
                                       const SizedBox(height: 8),
                                       Text(
                                         error.errorDetails?.message ??
-                                            'Camera error. Check permissions.',
+                                            context.tr('Camera error. Check permissions.'),
                                         style: const TextStyle(
                                           color: Colors.white,
                                           fontSize: 13,
