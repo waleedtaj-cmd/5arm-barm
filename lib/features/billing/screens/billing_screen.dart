@@ -303,7 +303,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
           // ── Cart items ─────────────────────────────────
           Expanded(
             child: cartItems.isEmpty
-                ? const Center(
+                ? Center(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
