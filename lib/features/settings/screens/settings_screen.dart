@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/database/database_helper.dart';
 import '../../../models/product.dart';
-import '../../../main.dart';
+import '../../../core/providers/app_providers.dart';
 import '../../inventory/providers/inventory_provider.dart';
 import '../../bills/providers/bills_provider.dart';
 import '../../dashboard/providers/dashboard_provider.dart';
