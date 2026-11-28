@@ -12,7 +12,6 @@ const Map<String, String> _arabic = {
   "Bills today": "فواتير اليوم",
   "Estimated profit": "الأرباح التقديرية",
   "Low stock": "مخزون منخفض",
-  "Out of stock": "نفد المخزون",
   "Quick actions": "إجراءات سريعة",
   "Start sale": "بدء عملية بيع",
   "Sales history": "سجل المبيعات",
