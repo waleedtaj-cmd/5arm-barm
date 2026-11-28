@@ -117,7 +117,7 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(isEditing ? 'Edit Product' : 'Add Product')),
+      appBar: AppBar(title: Text(tr(context, isEditing ? 'Edit Product' : 'Add Product'))),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Form(
@@ -143,7 +143,7 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
                         prefixIcon: const Icon(Icons.qr_code),
                       ),
                       validator: (v) =>
-                          v == null || v.isEmpty ? 'Required' : null,
+                          v == null || v.isEmpty ? tr(context, 'Required') : null,
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -254,11 +254,11 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
 
               Text(tr(context, 'Cost price (optional)'), style: TextStyle(fontWeight: FontWeight.w600)),
               const SizedBox(height: 6),
-              TextFormField(controller: _costPriceController, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(hintText: tr(context, '0.00')), validator: (v) { if (v == null || v.trim().isEmpty) return null; final n = double.tryParse(v); return n == null || n < 0 ? 'Enter a valid cost' : null; }),
+              TextFormField(controller: _costPriceController, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(hintText: tr(context, '0.00')), validator: (v) { if (v == null || v.trim().isEmpty) return null; final n = double.tryParse(v); return n == null || n < 0 ? tr(context, 'Enter a valid cost') : null; }),
               const SizedBox(height: 16),
               Text(tr(context, 'Category'), style: TextStyle(fontWeight: FontWeight.w600)),
               const SizedBox(height: 6),
-              TextFormField(controller: _categoryController, decoration: const InputDecoration(hintText: tr(context, 'e.g. Grocery'))),
+              TextFormField(controller: _categoryController, decoration: InputDecoration(hintText: tr(context, 'e.g. Grocery'))),
               const SizedBox(height: 16),
               // ── Price & Quantity ──────────────────────
               Row(
@@ -283,7 +283,7 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
                           ),
                           validator: (v) {
                             if (v == null || v.isEmpty) return 'Required';
-                            if (double.tryParse(v) == null || double.parse(v) < 0) return 'Enter a valid price';
+                            if (double.tryParse(v) == null || double.parse(v) < 0) return tr(context, 'Enter a valid price');
                             return null;
                           },
                         ),
@@ -311,7 +311,7 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
                           ),
                           validator: (v) {
                             if (v == null || v.isEmpty) return 'Required';
-                            if (int.tryParse(v) == null || int.parse(v) < 0) return 'Enter a valid quantity';
+                            if (int.tryParse(v) == null || int.parse(v) < 0) return tr(context, 'Enter a valid quantity');
                             return null;
                           },
                         ),
