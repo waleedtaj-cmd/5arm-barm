@@ -178,6 +178,8 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
   Widget build(BuildContext context) {
     final cartItems = ref.watch(cartProvider);
     final total = ref.watch(cartTotalProvider);
+    final inventory = ref.watch(inventoryProvider);
+    final topSelling = ref.watch(topSellingProductBarcodesProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -323,11 +325,11 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                 const SizedBox(height: 6),
                 SizedBox(
                   height: 112,
-                  child: ref.watch(inventoryProvider).when(
+                  child: inventory.when(
                     loading: () => const Center(child: CircularProgressIndicator()),
                     error: (error, _) => Center(child: Text(context.tr('Could not load inventory'))),
                     data: (products) {
-                      final ranked = ref.watch(topSellingProductBarcodesProvider).valueOrNull
+                      final ranked = topSelling.valueOrNull
                           ?? const <String>[];
                       final quickProducts = products.where((product) {
                         if (product.quantity <= 0) return false;
