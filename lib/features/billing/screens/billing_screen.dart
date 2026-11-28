@@ -1,492 +1,284 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:uuid/uuid.dart';
 import '../providers/billing_provider.dart';
+import '../widgets/cart_panel.dart';
+import '../widgets/product_catalog.dart';
+import '../widgets/payment_dialog.dart';
 import '../../bills/providers/bills_provider.dart';
 import '../../inventory/providers/inventory_provider.dart';
+import '../../dashboard/providers/dashboard_provider.dart';
 import '../../../core/database/database_helper.dart';
 import '../../../core/config/app_config.dart';
+import '../../../core/l10n/app_strings.dart';
+import '../../../core/providers/app_providers.dart';
 import '../../../models/bill.dart';
+import '../../../models/product.dart';
 import '../../../shared/services/pdf_service.dart';
-import 'package:uuid/uuid.dart';
+import '../../../shared/widgets/barcode_scanner_screen.dart';
+import '../../../shared/widgets/pos_widgets.dart';
 
 class BillingScreen extends ConsumerStatefulWidget {
   const BillingScreen({super.key});
-
   @override
   ConsumerState<BillingScreen> createState() => _BillingScreenState();
 }
 
 class _BillingScreenState extends ConsumerState<BillingScreen> {
-  bool _isScanning = false;
-  bool _isProcessing = false;
-  MobileScannerController? _scannerController;
-  String? _lastScanned;
+  bool _processing = false;
+  int _tab = 0;
 
-  @override
-  void dispose() {
-    _scannerController?.dispose();
-    super.dispose();
-  }
-
-  void _toggleScanner() {
-    if (_isScanning) {
-      _scannerController?.dispose();
-      _scannerController = null;
-      setState(() => _isScanning = false);
-    } else {
-      _scannerController = MobileScannerController(
-        detectionSpeed: DetectionSpeed.noDuplicates,
-        facing: CameraFacing.back,
-        torchEnabled: false,
-      );
-      setState(() => _isScanning = true);
+  Future<void> _add(Product product) async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    if (_processing) {
+      return;
+    }
+    try {
+      final added = await ref.read(cartProvider.notifier).addItem(product);
+      if (mounted) {
+        showMessage(context, context.tr(added ? 'added' : 'stockLimit'));
+      }
+    } catch (_) {
+      if (mounted) {
+        showMessage(context, context.tr('error'));
+      }
     }
   }
 
-  Future<void> _onBarcodeDetected(BarcodeCapture capture) async {
-    final barcode = capture.barcodes.firstOrNull?.rawValue;
-    if (barcode == null || barcode.isEmpty || barcode == _lastScanned || _isProcessing) return;
-    setState(() { _isProcessing = true; _lastScanned = barcode; });
+  Future<void> _scan() async {
+    final barcode = await Navigator.push<String>(
+      context,
+      MaterialPageRoute(builder: (_) => const BarcodeScannerScreen()),
+    );
+    if (barcode == null || !mounted) {
+      return;
+    }
     try {
-      final product = await ref.read(inventoryProvider.notifier).getByBarcode(barcode);
-      if (!mounted) return;
-      if (product == null) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Product not found for barcode: $barcode'), backgroundColor: Colors.red));
-      } else if (product.quantity <= 0) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${product.name} is out of stock'), backgroundColor: Colors.orange));
-      } else {
-        final added = await ref.read(cartProvider.notifier).addItem(product);
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text(added ? '${product.name} added to cart' : '${product.name} — maximum stock reached'),
-            backgroundColor: added ? Colors.green : Colors.orange,
-            duration: const Duration(seconds: 1),
-          ));
-        }
+      final product = await ref
+          .read(inventoryProvider.notifier)
+          .getByBarcode(barcode);
+      if (!mounted) {
+        return;
       }
-    } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Barcode lookup failed: $error'), backgroundColor: Colors.red));
-    } finally {
-      await Future.delayed(const Duration(milliseconds: 500));
-      if (mounted) setState(() { _isProcessing = false; _lastScanned = null; });
+      if (product == null) {
+        showMessage(context, context.tr('notFound'));
+        return;
+      }
+      await _add(product);
+    } catch (_) {
+      if (mounted) {
+        showMessage(context, context.tr('error'));
+      }
     }
   }
 
   Future<void> _checkout() async {
+    if (_processing) {
+      return;
+    }
     final items = ref.read(cartProvider);
-    if (items.isEmpty || _isProcessing) return;
-    setState(() => _isProcessing = true);
+    if (items.isEmpty) {
+      return;
+    }
+    final cart = ref.read(cartProvider.notifier);
+    ref.read(saleInProgressProvider.notifier).state = true;
+    cart.setLocked(true);
+    setState(() => _processing = true);
     try {
-      final subtotal = items.fold<double>(0, (sum, item) => sum + item.subtotal);
-      final discountController = TextEditingController(text: '0');
-      var discountType = 'fixed';
-      var paymentMethod = 'Cash';
-      final options = await showDialog<Map<String, dynamic>>(
-        context: context,
-        builder: (dialogContext) => StatefulBuilder(builder: (context, setDialogState) => AlertDialog(
-          title: const Text('Complete payment'),
-          content: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text('Subtotal: ${subtotal.toStringAsFixed(2)}'),
-            const SizedBox(height: 12),
-            TextField(controller: discountController, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Discount amount')),
-            DropdownButtonFormField<String>(
-              initialValue: discountType,
-              decoration: const InputDecoration(labelText: 'Discount type'),
-              items: const [DropdownMenuItem(value: 'fixed', child: Text('Fixed amount')), DropdownMenuItem(value: 'percent', child: Text('Percentage'))],
-              onChanged: (v) => setDialogState(() => discountType = v ?? 'fixed'),
-            ),
-            DropdownButtonFormField<String>(
-              initialValue: paymentMethod,
-              decoration: const InputDecoration(labelText: 'Payment method'),
-              items: const ['Cash', 'Card', 'Bank transfer', 'Wallet'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
-              onChanged: (v) => setDialogState(() => paymentMethod = v ?? 'Cash'),
-            ),
-            const SizedBox(height: 8),
-            Text('Tax rate: ${AppConfig.taxPercent.toStringAsFixed(2)}%'),
-          ]),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
-            FilledButton(onPressed: () {
-              final entered = double.tryParse(discountController.text.trim()) ?? 0;
-              if (entered < 0 || (discountType == 'percent' && entered > 100)) return;
-              final discount = (discountType == 'percent' ? subtotal * entered / 100 : entered).clamp(0, subtotal).toDouble();
-              final taxable = subtotal - discount;
-              final tax = taxable * AppConfig.taxPercent / 100;
-              Navigator.pop(dialogContext, {'discount': discount, 'tax': tax, 'total': taxable + tax, 'payment': paymentMethod});
-            }, child: const Text('Confirm')),
-          ],
-        )),
+      final subtotal = items.fold<double>(
+        0,
+        (sum, item) => sum + item.subtotal,
       );
-      discountController.dispose();
-      if (options == null) return;
-      final billNumber = 'BILL-${const Uuid().v4().substring(0, 8).toUpperCase()}';
+      final options = await showDialog<PaymentOptions>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => PaymentDialog(subtotal: subtotal),
+      );
+      if (options == null || !mounted) {
+        return;
+      }
       final bill = Bill(
-        billNumber: billNumber,
-        items: items.map((item) => BillItem(
-          barcode: item.barcode, name: item.name, price: item.price,
-          costPrice: item.costPrice, quantity: item.quantity,
-        )).toList(),
+        billNumber: 'BILL-${const Uuid().v4().substring(0, 8).toUpperCase()}',
+        items: items
+            .map(
+              (i) => BillItem(
+                barcode: i.barcode,
+                name: i.name,
+                price: i.price,
+                costPrice: i.costPrice,
+                quantity: i.quantity,
+              ),
+            )
+            .toList(),
         subtotal: subtotal,
-        discountAmount: options['discount'] as double,
-        taxAmount: options['tax'] as double,
-        totalAmount: options['total'] as double,
-        paymentMethod: options['payment'] as String,
+        discountAmount: options.discount,
+        taxAmount: options.tax,
+        totalAmount: options.total,
+        paymentMethod: options.method,
         createdAt: DateTime.now(),
       );
+      // Keep the existing atomic sale/stock transaction as the final authority.
       await DatabaseHelper.instance.completeSale(bill);
       ref.invalidate(inventoryProvider);
       ref.invalidate(billsProvider);
-      ref.read(cartProvider.notifier).clearCart();
-      if (_isScanning) {
-        _scannerController?.dispose();
-        _scannerController = null;
-        if (mounted) setState(() => _isScanning = false);
+      ref.invalidate(dashboardSummaryProvider);
+      cart.clearCart();
+      if (!mounted) {
+        return;
       }
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Sale completed successfully'), backgroundColor: Colors.green),
-        );
-      }
- try {
+      showMessage(context, context.tr('saleSaved'));
+      setState(() => _tab = 0);
+      try {
         await PdfService.generateAndOpenBill(bill);
-      } catch (printError) {
+      } catch (_) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Sale saved, but receipt could not be opened: $printError')),
-          );
+          showMessage(context, context.tr('printError'));
         }
       }
+    } catch (_) {
+      if (mounted) {
+        showMessage(context, context.tr('saleError'));
+      }
+      ref.invalidate(inventoryProvider);
     } finally {
-      if (mounted) setState(() => _isProcessing = false);
+      cart.setLocked(false);
+      ref.read(saleInProgressProvider.notifier).state = false;
+      if (mounted) {
+        setState(() => _processing = false);
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final cartItems = ref.watch(cartProvider);
+    final items = ref.watch(cartProvider);
     final total = ref.watch(cartTotalProvider);
-
+    final count = items.fold<int>(0, (sum, i) => sum + i.quantity);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Billing'),
+        title: Text(context.tr('startSale')),
         actions: [
-          if (cartItems.isNotEmpty)
-            TextButton.icon(
-              onPressed: () => ref.read(cartProvider.notifier).clearCart(),
-              icon: const Icon(Icons.clear_all, color: Colors.white),
-              label: const Text('Clear', style: TextStyle(color: Colors.white)),
+          IconButton(
+            tooltip: context.tr('scan'),
+            onPressed: _processing ? null : _scan,
+            icon: const Icon(Icons.qr_code_scanner),
+          ),
+          if (items.isNotEmpty)
+            IconButton(
+              tooltip: context.tr('clear'),
+              onPressed: _processing
+                  ? null
+                  : () async {
+                      if (await confirmAction(
+                            context,
+                            context.tr('clear'),
+                            context.tr('clearHint'),
+                          ) &&
+                          mounted) {
+                        ref.read(cartProvider.notifier).clearCart();
+                      }
+                    },
+              icon: const Icon(Icons.delete_sweep_outlined),
             ),
         ],
       ),
-      body: Column(
-        children: [
-          // ── Scanner toggle ─────────────────────────────
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: GestureDetector(
-              onTap: _toggleScanner,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 300),
-                height: _isScanning ? 220 : 60,
-                decoration: BoxDecoration(
-                  color: _isScanning ? Colors.black : const Color(0xFF2563EB),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: _isScanning
-                    ? Stack(
-                        children: [
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(16),
-                            child: _scannerController == null
-                                ? const Center(
-                                    child: CircularProgressIndicator(
-                                      color: Colors.white,
-                                    ),
-                                  )
-                                : MobileScanner(
-                                    controller: _scannerController!,
-                                    onDetect: _onBarcodeDetected,
-                                    errorBuilder: (context, error) {
-                                      return Container(
-                                        color: Colors.black,
-                                        child: Center(
-                                          child: Column(
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.center,
-                                            children: [
-                                              const Icon(
-                                                Icons.error,
-                                                color: Colors.red,
-                                                size: 40,
-                                              ),
-                                              const SizedBox(height: 8),
-                                              Text(
-                                                error.errorDetails?.message ??
-                                                    'Camera error. Check permissions.',
-                                                style: const TextStyle(
-                                                  color: Colors.white,
-                                                  fontSize: 12,
-                                                ),
-                                                textAlign: TextAlign.center,
-                                              ),
-                                              const SizedBox(height: 12),
-                                              ElevatedButton(
-                                                onPressed: () {
-                                                  _scannerController?.dispose();
-                                                  _scannerController =
-                                                      MobileScannerController(
-                                                        detectionSpeed:
-                                                            DetectionSpeed
-                                                                .noDuplicates,
-                                                        facing:
-                                                            CameraFacing.back,
-                                                      );
-                                                  setState(() {});
-                                                },
-                                                child: const Text('Retry'),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      );
-                                    },
-                                  ),
-                          ),
-                          Positioned(
-                            top: 8,
-                            right: 8,
-                            child: GestureDetector(
-                              onTap: _toggleScanner,
-                              child: const CircleAvatar(
-                                backgroundColor: Colors.black54,
-                                child: Icon(Icons.close, color: Colors.white),
-                              ),
-                            ),
-                          ),
-                          if (_isProcessing)
-                            const Center(
-                              child: CircularProgressIndicator(
-                                color: Colors.white,
-                              ),
-                            ),
-                        ],
-                      )
-                    : const Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.qr_code_scanner, color: Colors.white),
-                          SizedBox(width: 8),
-                          Text(
-                            'Tap to Scan Barcode',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-              ),
-            ),
-          ),
-
-          // ── Cart items ─────────────────────────────────
-          Expanded(
-            child: cartItems.isEmpty
-                ? const Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.shopping_cart_outlined,
-                          size: 64,
-                          color: Colors.grey,
+      body: LayoutBuilder(
+        builder: (context, c) {
+          final wide = c.maxWidth >= 800;
+          final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+          final compact = keyboardOpen || c.maxHeight < 360;
+          final catalog = ProductCatalog(onAdd: _add, enabled: !_processing);
+          final cart = CartPanel(enabled: !_processing);
+          return Column(
+            children: [
+              if (!wide && !keyboardOpen && c.maxHeight >= 240)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: SegmentedButton<int>(
+                      segments: [
+                        ButtonSegment(
+                          value: 0,
+                          icon: const Icon(Icons.grid_view),
+                          label: Text(context.tr('inventory')),
                         ),
-                        SizedBox(height: 12),
-                        Text(
-                          'Cart is empty',
-                          style: TextStyle(color: Colors.grey, fontSize: 16),
-                        ),
-                        SizedBox(height: 4),
-                        Text(
-                          'Scan a product to add it',
-                          style: TextStyle(color: Colors.grey),
+                        ButtonSegment(
+                          value: 1,
+                          icon: const Icon(Icons.shopping_cart_outlined),
+                          label: Text('${context.tr('cart')} ($count)'),
                         ),
                       ],
+                      selected: {_tab},
+                      onSelectionChanged: (v) => setState(() => _tab = v.first),
                     ),
-                  )
-                : ListView.separated(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    itemCount: cartItems.length,
-                    // ← fixed: use two different names
-                    separatorBuilder: (context, index) =>
-                        const SizedBox(height: 8),
-                    itemBuilder: (context, index) {
-                      final item = cartItems[index];
-                      return _CartItemCard(item: item);
-                    },
-                  ),
-          ),
-
-          // ── Total & Checkout ───────────────────────────
-          if (cartItems.isNotEmpty)
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.08),
-                    blurRadius: 10,
-                    offset: const Offset(0, -4),
-                  ),
-                ],
-              ),
-              child: Column(
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        'Total',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      Text(
-                        AppConfig.formatMoney(total),
-                        style: const TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF2563EB),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 52,
-                    child: ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF16A34A),
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      onPressed: _checkout,
-                      icon: const Icon(Icons.receipt),
-                      label: const Text(
-                        'Checkout & Generate Bill',
-                        style: TextStyle(fontSize: 16),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-// ── Cart Item Card ─────────────────────────────────────────
-class _CartItemCard extends ConsumerWidget {
-  final BillItem item;
-  const _CartItemCard({required this.item});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final cart = ref.read(cartProvider.notifier);
-    final stock = cart.availableStock(item.barcode);
-    final inCart = cart.inCartQty(item.barcode);
-    final atMax = inCart >= stock;
-
-    return Card(
-      elevation: 1,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(item.name,
-                      style: const TextStyle(fontWeight: FontWeight.w600)),
-                  Text('${AppConfig.formatMoney(item.price)} each',
-                      style:
-                          const TextStyle(color: Colors.grey, fontSize: 12)),
-                  // stock indicator
-                  Text(
-                    'Stock: $stock  |  In cart: $inCart',
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: atMax ? Colors.orange : Colors.grey,
-                      fontWeight:
-                          atMax ? FontWeight.w600 : FontWeight.normal,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            // Qty controls
-            Row(
-              children: [
-                IconButton(
-                  onPressed: () => ref
-                      .read(cartProvider.notifier)
-                      .decrementItem(item.barcode),
-                  icon: const Icon(Icons.remove_circle_outline),
-                  color: Colors.red,
-                ),
-                Text('${item.quantity}',
-                    style: const TextStyle(
-                        fontWeight: FontWeight.bold, fontSize: 16)),
-                IconButton(
-                  // grey out + disable when at stock limit
-                  onPressed: atMax
-                      ? null
-                      : () {
-                          final ok = ref
-                              .read(cartProvider.notifier)
-                              .incrementItem(item.barcode);
-                          if (!ok) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                    '${item.name} — only $stock in stock'),
-                                backgroundColor: Colors.orange,
-                                duration: const Duration(seconds: 2),
-                              ),
-                            );
-                          }
-                        },
-                  icon: Icon(
-                    Icons.add_circle_outline,
-                    color: atMax ? Colors.grey : Colors.green,
                   ),
                 ),
-              ],
-            ),
-            // Subtotal
-            SizedBox(
-              width: 75,
-              child: Text(
-                AppConfig.formatMoney(item.subtotal),
-                style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF2563EB)),
-                textAlign: TextAlign.right,
+              Expanded(
+                child: wide
+                    ? Row(
+                        children: [
+                          Expanded(child: catalog),
+                          const VerticalDivider(width: 1),
+                          SizedBox(width: 360, child: cart),
+                        ],
+                      )
+                    : IndexedStack(index: _tab, children: [catalog, cart]),
               ),
-            ),
-          ],
-        ),
+              if (c.maxHeight >= 180)
+                Material(
+                  color: Theme.of(context).colorScheme.surface,
+                  elevation: 8,
+                  child: SafeArea(
+                    top: false,
+                    child: Padding(
+                      padding: EdgeInsets.all(compact ? 8 : 16),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (!compact)
+                            Wrap(
+                              alignment: WrapAlignment.spaceBetween,
+                              spacing: 20,
+                              runSpacing: 4,
+                              children: [
+                                Text(
+                                  '${context.tr('total')} • $count ${context.tr('items')}',
+                                ),
+                                Text(
+                                  AppConfig.formatMoney(total),
+                                  style: Theme.of(context).textTheme.titleLarge
+                                      ?.copyWith(fontWeight: FontWeight.bold),
+                                ),
+                              ],
+                            ),
+                          if (!compact) const SizedBox(height: 10),
+                          SizedBox(
+                            width: double.infinity,
+                            child: FilledButton.icon(
+                              onPressed: items.isEmpty || _processing
+                                  ? null
+                                  : _checkout,
+                              icon: _processing
+                                  ? const SizedBox(
+                                      width: 20,
+                                      height: 20,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : const Icon(Icons.check_circle_outline),
+                              label: Text(context.tr('checkout')),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          );
+        },
       ),
     );
   }

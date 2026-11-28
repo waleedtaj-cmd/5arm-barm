@@ -1,0 +1,12 @@
+# Flutter / Dart generated output
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+build/
+coverage/
+android/.gradle/
+android/local.properties
+# Local validation tools
+.venv/
+__pycache__/

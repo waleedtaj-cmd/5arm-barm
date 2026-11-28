@@ -1,126 +1,140 @@
-import 'package:material_ui/material_ui.dart';
-import 'core/config/app_config.dart';
-import 'features/dashboard/providers/dashboard_provider.dart';
-import 'features/settings/screens/settings_screen.dart';
-import 'core/providers/app_providers.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'core/config/app_config.dart';
+import 'core/database/database_helper.dart';
+import 'core/l10n/app_strings.dart';
+import 'core/providers/app_providers.dart';
+import 'core/theme/app_theme.dart';
+import 'features/dashboard/screens/dashboard_screen.dart';
+import 'features/settings/screens/settings_screen.dart';
 import 'features/inventory/screens/inventory_screen.dart';
-import 'features/inventory/providers/inventory_provider.dart';
 import 'features/billing/screens/billing_screen.dart';
 import 'features/bills/screens/bills_history_screen.dart';
 
-// ─── Nav index provider ───────────────────────────────────
-final navIndexProvider = StateProvider<int>((ref) => 0);
-
-void main() {
-  runApp(const ProviderScope(child: MyApp()));
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  // Existing settings table only: no schema change or online service.
+  var language = 'ar';
+  var paper = '80';
+  var theme = ThemeMode.system;
+  try {
+    final db = DatabaseHelper.instance;
+    language = await db.getSetting('language', defaultValue: 'ar');
+    paper = await db.getSetting('receipt_paper_size', defaultValue: '80');
+    final storedTheme = await db.getSetting('theme', defaultValue: 'system');
+    theme = ThemeMode.values.firstWhere(
+      (v) => v.name == storedTheme,
+      orElse: () => ThemeMode.system,
+    );
+  } catch (_) {
+    // Screens expose database failures with retry; startup still remains usable.
+  }
+  runApp(
+    ProviderScope(
+      overrides: [
+        localeProvider.overrideWith(
+          (ref) => Locale(language == 'en' ? 'en' : 'ar'),
+        ),
+        receiptPaperSizeProvider.overrideWith(
+          (ref) => ['58', '80', 'A4'].contains(paper) ? paper : '80',
+        ),
+        themeModeProvider.overrideWith((ref) => theme),
+      ],
+      child: const MyApp(),
+    ),
+  );
 }
 
 class MyApp extends ConsumerWidget {
   const MyApp({super.key});
-
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final locale = ref.watch(localeProvider);
-    return MaterialApp(
-      locale: locale,
-      supportedLocales: const [Locale('en'), Locale('ar')],
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      title: AppConfig.appName,
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: AppConfig.primaryColor,
-          brightness: Brightness.light,
-        ),
-        useMaterial3: true,
-        appBarTheme: const AppBarTheme(
-          backgroundColor: AppConfig.primaryColor,
-          foregroundColor: Colors.white,
-          elevation: 0,
-        ),
-      ),
-      home: const MainShell(),
-    );
-  }
+  Widget build(BuildContext context, WidgetRef ref) => MaterialApp(
+    locale: ref.watch(localeProvider),
+    supportedLocales: const [Locale('ar'), Locale('en')],
+    localizationsDelegates: GlobalMaterialLocalizations.delegates,
+    title: AppConfig.appName,
+    debugShowCheckedModeBanner: false,
+    theme: buildAppTheme(Brightness.light),
+    darkTheme: buildAppTheme(Brightness.dark),
+    themeMode: ref.watch(themeModeProvider),
+    home: const MainShell(),
+  );
 }
 
-// ─── MAIN SHELL ───────────────────────────────────────────
 class MainShell extends ConsumerWidget {
   const MainShell({super.key});
-
-  static const List<Widget> _screens = [
+  static const _screens = [
     DashboardScreen(),
     InventoryScreen(),
     BillingScreen(),
     BillsHistoryScreen(),
     SettingsScreen(),
   ];
-
+  static const _labels = [
+    'dashboard',
+    'inventory',
+    'billing',
+    'bills',
+    'settings',
+  ];
+  static const _icons = [
+    Icons.space_dashboard_outlined,
+    Icons.inventory_2_outlined,
+    Icons.point_of_sale,
+    Icons.receipt_long_outlined,
+    Icons.settings_outlined,
+  ];
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final currentIndex = ref.watch(navIndexProvider);
-
-    return Scaffold(
-      body: _screens[currentIndex],
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: currentIndex,
-        onDestinationSelected: (index) =>
-            ref.read(navIndexProvider.notifier).state = index,
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.dashboard), label: 'Dashboard'),
-          NavigationDestination(icon: Icon(Icons.inventory_2), label: 'Inventory'),
-          NavigationDestination(icon: Icon(Icons.point_of_sale), label: 'Billing'),
-          NavigationDestination(icon: Icon(Icons.receipt_long), label: 'Bills'),
-          NavigationDestination(icon: Icon(Icons.settings_outlined), label: 'Settings'),
-        ],
-      ),
-    );
-  }
-}
-
-class DashboardScreen extends ConsumerWidget {
-  const DashboardScreen({super.key});
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final summary = ref.watch(dashboardSummaryProvider);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Dashboard'), actions: [
-        IconButton(icon: const Icon(Icons.settings_outlined), onPressed: () => ref.read(navIndexProvider.notifier).state = 4),
-      ]),
-      body: RefreshIndicator(onRefresh: () async => ref.invalidate(dashboardSummaryProvider),
-        child: ListView(padding: const EdgeInsets.all(16), children: [
-          summary.when(
-            loading: () => const LinearProgressIndicator(),
-            error: (e, _) => Text('Unable to load analytics: $e'),
-            data: (m) => Wrap(spacing: 10, runSpacing: 10, children: [
-              _MetricCard(title: "Today's sales", value: AppConfig.formatMoney(m['sales'] as num), icon: Icons.payments_outlined),
-              _MetricCard(title: 'Bills today', value: m['bills'].toString(), icon: Icons.receipt_long),
-              _MetricCard(title: 'Estimated profit', value: AppConfig.formatMoney(m['profit'] as num), icon: Icons.trending_up),
-              _MetricCard(title: 'Low stock', value: m['lowStock'].toString(), icon: Icons.warning_amber, onTap: () { ref.read(inventoryStockFilterProvider.notifier).state = 'low'; ref.read(navIndexProvider.notifier).state = 1; }),
-              _MetricCard(title: 'Out of stock', value: m['outOfStock'].toString(), icon: Icons.inventory_2_outlined, onTap: () { ref.read(inventoryStockFilterProvider.notifier).state = 'out'; ref.read(navIndexProvider.notifier).state = 1; }),
-            ]),
+    final index = ref.watch(navIndexProvider);
+    final busy = ref.watch(saleInProgressProvider);
+    // Only the active screen is mounted: the scanner cannot keep running offscreen.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final wide = constraints.maxWidth >= 900;
+        return Scaffold(
+          body: Row(
+            children: [
+              if (wide)
+                NavigationRail(
+                  selectedIndex: index,
+                  labelType: NavigationRailLabelType.all,
+                  onDestinationSelected: busy
+                      ? null
+                      : (i) => ref.read(navIndexProvider.notifier).state = i,
+                  leading: const Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Icon(Icons.storefront, size: 32),
+                  ),
+                  destinations: List.generate(
+                    _labels.length,
+                    (i) => NavigationRailDestination(
+                      icon: Icon(_icons[i]),
+                      label: Text(context.tr(_labels[i])),
+                    ),
+                  ),
+                ),
+              Expanded(child: _screens[index]),
+            ],
           ),
-          const SizedBox(height: 24),
-          const Text('Quick actions', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-          Wrap(spacing: 8, children: [
-            ActionChip(avatar: const Icon(Icons.point_of_sale), label: const Text('Start sale'), onPressed: () => ref.read(navIndexProvider.notifier).state = 2),
-            ActionChip(avatar: const Icon(Icons.inventory_2), label: const Text('Inventory'), onPressed: () => ref.read(navIndexProvider.notifier).state = 1),
-            ActionChip(avatar: const Icon(Icons.receipt_long), label: const Text('Sales history'), onPressed: () => ref.read(navIndexProvider.notifier).state = 3),
-          ]),
-        ]),
-      ),
+          bottomNavigationBar: wide
+              ? null
+              : NavigationBar(
+                  selectedIndex: index,
+                  onDestinationSelected: busy
+                      ? null
+                      : (i) => ref.read(navIndexProvider.notifier).state = i,
+                  destinations: List.generate(
+                    _labels.length,
+                    (i) => NavigationDestination(
+                      icon: Icon(_icons[i]),
+                      label: context.tr(_labels[i]),
+                    ),
+                  ),
+                ),
+        );
+      },
     );
   }
-}
-class _MetricCard extends StatelessWidget {
-  final String title, value; final IconData icon; final VoidCallback? onTap;
-  const _MetricCard({required this.title, required this.value, required this.icon, this.onTap});
-  @override
-  Widget build(BuildContext context) => SizedBox(width: 155, child: Card(child: InkWell(onTap: onTap,
-    child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Icon(icon, color: Theme.of(context).colorScheme.primary), const SizedBox(height: 8),
-      Text(title, style: Theme.of(context).textTheme.bodySmall),
-      Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
-    ])))));
 }

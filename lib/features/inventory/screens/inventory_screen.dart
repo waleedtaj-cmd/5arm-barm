@@ -1,85 +1,177 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/inventory_provider.dart';
 import '../../../models/product.dart';
 import '../../../core/config/app_config.dart';
+import '../../../core/l10n/app_strings.dart';
+import '../../../shared/widgets/pos_widgets.dart';
 import 'add_product_screen.dart';
 
-class InventoryScreen extends ConsumerWidget {
+class InventoryScreen extends ConsumerStatefulWidget {
   const InventoryScreen({super.key});
-
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<InventoryScreen> createState() => _InventoryScreenState();
+}
+
+class _InventoryScreenState extends ConsumerState<InventoryScreen> {
+  String? _category;
+  @override
+  Widget build(BuildContext context) {
     final inventory = ref.watch(inventoryProvider);
     final search = ref.watch(inventorySearchProvider).trim().toLowerCase();
     final filter = ref.watch(inventoryStockFilterProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Inventory')),
-      body: Column(children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-          child: TextField(
-            onChanged: (value) => ref.read(inventorySearchProvider.notifier).state = value,
-            decoration: const InputDecoration(
-              prefixIcon: Icon(Icons.search),
-              hintText: 'Search by name, barcode or category',
-              border: OutlineInputBorder(),
+      appBar: AppBar(
+        title: Text(context.tr('inventory')),
+        actions: [
+          IconButton(
+            tooltip: context.tr('refresh'),
+            onPressed: () => ref.invalidate(inventoryProvider),
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            child: TextFormField(
+              initialValue: ref.read(inventorySearchProvider),
+              onChanged: (v) =>
+                  ref.read(inventorySearchProvider.notifier).state = v,
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.search),
+                hintText: context.tr('searchProducts'),
+              ),
             ),
           ),
-        ),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Row(children: [
-            _FilterChip(label: 'All items', value: 'all', selected: filter, onSelected: (v) => ref.read(inventoryStockFilterProvider.notifier).state = v),
-            _FilterChip(label: 'Low stock', value: 'low', selected: filter, onSelected: (v) => ref.read(inventoryStockFilterProvider.notifier).state = v),
-            _FilterChip(label: 'Out of stock', value: 'out', selected: filter, onSelected: (v) => ref.read(inventoryStockFilterProvider.notifier).state = v),
-          ]),
-        ),
-        Expanded(child: inventory.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, _) => Center(child: Text('Could not load inventory: $e')),
-          data: (products) {
-            final visible = products.where((p) {
-              final matchesText = search.isEmpty ||
-                p.name.toLowerCase().contains(search) ||
-                p.barcode.toLowerCase().contains(search) ||
-                p.category.toLowerCase().contains(search);
-              final matchesStock = filter == 'low'
-                ? p.quantity > 0 && p.quantity <= AppConfig.lowStockThreshold
-                : filter == 'out' ? p.quantity == 0 : true;
-              return matchesText && matchesStock;
-            }).toList();
-            if (visible.isEmpty) {
-              return Center(child: Text(products.isEmpty ? 'No products yet. Add your first product.' : 'No matching products'));
-            }
-            return ListView.separated(
-              padding: const EdgeInsets.all(16),
-              itemCount: visible.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 8),
-              itemBuilder: (context, index) => _ProductCard(product: visible[index]),
-            );
-          },
-        )),
-      ]),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              children: [
+                for (final f in ['all', 'low', 'out'])
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(end: 8),
+                    child: ChoiceChip(
+                      label: Text(context.tr(f)),
+                      selected: filter == f,
+                      onSelected: (_) =>
+                          ref
+                                  .read(inventoryStockFilterProvider.notifier)
+                                  .state =
+                              f,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: inventory.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (_, _) =>
+                  LoadError(onRetry: () => ref.invalidate(inventoryProvider)),
+              data: (products) {
+                final categories =
+                    products.map((p) => p.category).toSet().toList()..sort();
+                final category = categories.contains(_category)
+                    ? _category
+                    : null;
+                final visible = products.where((p) {
+                  final matchesText =
+                      p.name.toLowerCase().contains(search) ||
+                      p.barcode.toLowerCase().contains(search) ||
+                      context.strings
+                          .category(p.category)
+                          .toLowerCase()
+                          .contains(search);
+                  final matchesStock = filter == 'low'
+                      ? p.quantity > 0 &&
+                            p.quantity <= AppConfig.lowStockThreshold
+                      : filter == 'out'
+                      ? p.quantity <= 0
+                      : true;
+                  return matchesText &&
+                      matchesStock &&
+                      (category == null || p.category == category);
+                }).toList();
+                return Column(
+                  children: [
+                    if (categories.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                        child: DropdownButtonFormField<String>(
+                          key: ValueKey(category),
+                          initialValue: category ?? '',
+                          isExpanded: true,
+                          decoration: InputDecoration(
+                            labelText: context.tr('category'),
+                          ),
+                          items: [
+                            DropdownMenuItem(
+                              value: '',
+                              child: Text(context.tr('all')),
+                            ),
+                            ...categories.map(
+                              (c) => DropdownMenuItem(
+                                value: c,
+                                child: Text(context.strings.category(c)),
+                              ),
+                            ),
+                          ],
+                          onChanged: (v) =>
+                              setState(() => _category = v == '' ? null : v),
+                        ),
+                      ),
+                    Expanded(
+                      child: visible.isEmpty
+                          ? EmptyState(
+                              icon: Icons.inventory_2_outlined,
+                              title: context.tr(
+                                products.isEmpty ? 'noProducts' : 'noMatches',
+                              ),
+                              message: context.tr(
+                                products.isEmpty ? 'addFirst' : 'trySearch',
+                              ),
+                            )
+                          : RefreshIndicator(
+                              onRefresh: () async {
+                                ref.invalidate(inventoryProvider);
+                                await ref.read(inventoryProvider.future);
+                              },
+                              child: ListView.separated(
+                                physics: const AlwaysScrollableScrollPhysics(),
+                                padding: const EdgeInsets.fromLTRB(
+                                  16,
+                                  16,
+                                  16,
+                                  96,
+                                ),
+                                itemCount: visible.length,
+                                separatorBuilder: (_, _) =>
+                                    const SizedBox(height: 10),
+                                itemBuilder: (_, i) =>
+                                    _ProductCard(product: visible[i]),
+                              ),
+                            ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AddProductScreen())),
+        onPressed: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const AddProductScreen()),
+        ),
         icon: const Icon(Icons.add),
-        label: const Text('Add product'),
+        label: Text(context.tr('addProduct')),
       ),
     );
   }
-}
-
-class _FilterChip extends StatelessWidget {
-  final String label, value, selected;
-  final ValueChanged<String> onSelected;
-  const _FilterChip({required this.label, required this.value, required this.selected, required this.onSelected});
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(right: 6),
-    child: ChoiceChip(label: Text(label), selected: selected == value, onSelected: (_) => onSelected(value)),
-  );
 }
 
 class _ProductCard extends ConsumerWidget {
@@ -87,35 +179,112 @@ class _ProductCard extends ConsumerWidget {
   const _ProductCard({required this.product});
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final out = product.quantity == 0;
-    final low = product.quantity > 0 && product.quantity <= AppConfig.lowStockThreshold;
-    final color = out ? Colors.red : low ? Colors.orange : Colors.green;
-    return Card(child: ListTile(
-      leading: CircleAvatar(backgroundColor: color.withValues(alpha: .12), child: Icon(Icons.inventory_2, color: color)),
-      title: Text(product.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Text('${product.category} • ${product.barcode}\n${AppConfig.formatMoney(product.price)}  |  Stock: ${product.quantity}', maxLines: 2, overflow: TextOverflow.ellipsis),
-      isThreeLine: true,
-      trailing: PopupMenuButton<String>(
-        onSelected: (value) async {
-          if (value == 'edit') {
-            await Navigator.push(context, MaterialPageRoute(builder: (_) => AddProductScreen(existingProduct: product)));
-          } else if (value == 'delete' && product.id != null) {
-            final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
-              title: const Text('Delete product?'),
-              content: Text('Delete "${product.name}" from inventory?'),
-              actions: [
-                TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-                FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete')),
+    final status = product.quantity <= 0
+        ? 'out'
+        : product.quantity <= AppConfig.lowStockThreshold
+        ? 'low'
+        : 'available';
+    final scheme = Theme.of(context).colorScheme;
+    final color = status == 'out'
+        ? scheme.error
+        : status == 'low'
+        ? (Theme.of(context).brightness == Brightness.light
+              ? const Color(0xFF855100)
+              : const Color(0xFFFFCB78))
+        : scheme.primary;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                CircleAvatar(
+                  backgroundColor: color.withValues(alpha: .12),
+                  child: Icon(Icons.inventory_2_outlined, color: color),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        product.name,
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      Text(
+                        context.strings.category(product.category),
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+                PopupMenuButton<String>(
+                  tooltip: context.tr('editProduct'),
+                  onSelected: (value) async {
+                    if (value == 'edit') {
+                      await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              AddProductScreen(existingProduct: product),
+                        ),
+                      );
+                    } else if (product.id != null &&
+                        await confirmAction(
+                          context,
+                          context.tr('deleteProduct'),
+                          '${product.name}\n${context.tr('deleteHint')}',
+                        )) {
+                      try {
+                        await ref
+                            .read(inventoryProvider.notifier)
+                            .deleteProduct(product.id!);
+                      } catch (_) {
+                        if (context.mounted) {
+                          showMessage(context, context.tr('error'));
+                        }
+                      }
+                    }
+                  },
+                  itemBuilder: (_) => [
+                    PopupMenuItem(
+                      value: 'edit',
+                      child: Text(context.tr('edit')),
+                    ),
+                    PopupMenuItem(
+                      value: 'delete',
+                      child: Text(context.tr('delete')),
+                    ),
+                  ],
+                ),
               ],
-            ));
-            if (ok == true) await ref.read(inventoryProvider.notifier).deleteProduct(product.id!);
-          }
-        },
-        itemBuilder: (_) => const [
-          PopupMenuItem(value: 'edit', child: Text('Edit')),
-          PopupMenuItem(value: 'delete', child: Text('Delete')),
-        ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              product.barcode,
+              textDirection: TextDirection.ltr,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 16,
+              runSpacing: 8,
+              children: [
+                Text(
+                  AppConfig.formatMoney(product.price),
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+                Text(
+                  '${context.tr(status)}: ${product.quantity}',
+                  style: TextStyle(color: color, fontWeight: FontWeight.w600),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
-    ));
+    );
   }
 }

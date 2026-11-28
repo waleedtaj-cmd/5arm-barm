@@ -1,6 +1,6 @@
-# StoreDesk — Offline POS & Inventory
+# 5arm-barm — Offline POS & Inventory
 
-A Flutter point-of-sale and inventory application designed for small retailers. StoreDesk runs locally with SQLite and does not require an internet connection for day-to-day sales.
+A Flutter point-of-sale and inventory application designed for small retailers. 5arm-barm runs locally with SQLite and does not require an internet connection for day-to-day sales.
 
 ## Current capabilities
 
@@ -13,7 +13,11 @@ A Flutter point-of-sale and inventory application designed for small retailers. 
 - Sales history and PDF receipt reprints.
 - Daily sales, bill count, estimated profit, low-stock and out-of-stock dashboard metrics.
 - JSON backup / restore, demo data insertion and confirmed store reset.
-- English / Arabic locale selection with framework RTL/LTR direction support.
+- Arabic-first and English app labels with RTL/LTR support, bundled Noto fonts and Egyptian pound (EGP) display.
+- Searchable sale catalog, category filters and real best-seller shortcuts alongside barcode scanning.
+- Persistent language, light/dark/system theme and 58 mm / 80 mm / A4 receipt preferences.
+
+See [the UI/UX implementation and validation report (Arabic)](docs/pos-ui-upgrade.md) for the file map, safety constraints and Android acceptance checklist.
 
 ## Stack
 
@@ -52,8 +56,8 @@ Requirements:
 - Android device or emulator for camera scanning
 
 ```bash
-git clone https://github.com/waleedtaj-cmd/Point-Of-Sales.git
-cd Point-Of-Sales
+git clone https://github.com/waleedtaj-cmd/5arm-barm.git
+cd 5arm-barm
 flutter pub get
 flutter analyze
 flutter test
@@ -86,12 +90,12 @@ Settings currently exports a portable JSON backup to the clipboard and restores 
 
 ## Important release notes / limitations
 
-- Arabic locale currently activates RTL layout direction and framework localization. Full translation of every app label and Arabic PDF font embedding still need a dedicated localization pass and licensed Arabic font asset before claiming complete Arabic receipt support.
-- PDF receipts support A4 and compact 80mm layouts through `PdfService.generateAndOpenBill(bill, compact: true)`. Actual Bluetooth ESC/POS printer integration is not included; printing uses the platform print/share flow.
+- App-owned labels are available in Arabic and English. PDFs embed local SIL OFL Arabic/Latin fonts and use RTL for Arabic. Visual shaping, pagination and physical printer output still require validation on the target Android device. Product names and custom categories remain user data.
+- PDF receipts support 58 mm, 80 mm and A4 through the saved preference or `PdfService.generateAndOpenBill(bill, paperSize: 'A4')`. Printing continues to use the platform system preview/print dialog; no Bluetooth/USB ESC/POS integration is included.
 - JSON backup is clipboard-based in this iteration, not a file-picker workflow. Protect exported backups because they contain business and sales data.
 - This is a single-device offline database. There is no cloud synchronization, user authentication, multi-branch support or role-based access control.
 - Estimated profit uses the cost price saved on each sold line. Old products with cost price 0 will produce a gross estimate equal to the selling price; update their costs for meaningful profit reporting.
-- Run `flutter pub get`, `flutter analyze`, `flutter test` and a release build on the target Flutter SDK before marketplace delivery. No successful build is claimed until CI or a local toolchain verifies it.
+- Run `flutter pub get`, `flutter analyze`, `flutter test` and a release build on the target Flutter SDK before marketplace delivery. The current editing environment has no Flutter/Dart SDK: new tests were added but not executed, and no successful analyze/test/APK build is claimed. Syntax, translation-key and asset checks do not substitute for Flutter validation.
 
 ## Production checklist
 
