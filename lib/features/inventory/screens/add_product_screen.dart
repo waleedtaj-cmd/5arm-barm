@@ -1,6 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import '../../../core/localization/app_strings.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:uuid/uuid.dart';
 import '../providers/inventory_provider.dart';
 import '../../../models/product.dart';
 import '../../../core/config/app_config.dart';
@@ -87,7 +89,9 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
     try {
       final product = Product(
         id: widget.existingProduct?.id,
-        barcode: _barcodeController.text.trim(),
+        barcode: _barcodeController.text.trim().isEmpty
+            ? 'MANUAL-${const Uuid().v4()}'
+            : _barcodeController.text.trim(),
         name: _nameController.text.trim(),
         price: double.parse(_priceController.text.trim()),
         costPrice: double.tryParse(_costPriceController.text.trim()) ?? 0,
@@ -99,11 +103,15 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
       } else {
         await ref.read(inventoryProvider.notifier).addProduct(product);
       }
-      if (mounted) Navigator.pop(context);
+      if (mounted) {
+        Navigator.pop(context);
+      }
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not save product: $error'), backgroundColor: Colors.red),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(tr(context, 'Could not save product: $error')), backgroundColor: Colors.red),
+        );
+      }
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
@@ -112,7 +120,7 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(isEditing ? 'Edit Product' : 'Add Product')),
+      appBar: AppBar(title: Text(tr(context, isEditing ? 'Edit Product' : 'Add Product'))),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Form(
@@ -121,8 +129,7 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // ── Barcode field ──────────────────────────
-              const Text(
-                'Barcode',
+              Text(tr(context, 'Barcode (optional)'),
                 style: TextStyle(fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 6),
@@ -132,14 +139,12 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
                     child: TextFormField(
                       controller: _barcodeController,
                       decoration: InputDecoration(
-                        hintText: 'Scan or type barcode',
+                        hintText: tr(context, 'Leave empty if no barcode'),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
                         ),
                         prefixIcon: const Icon(Icons.qr_code),
                       ),
-                      validator: (v) =>
-                          v == null || v.isEmpty ? 'Required' : null,
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -189,8 +194,8 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
                                       ),
                                       const SizedBox(height: 8),
                                       Text(
-                                        error.errorDetails?.message ??
-                                            'Camera error. Check permissions.',
+                                        tr(context, error.errorDetails?.message ??
+                                            'Camera error. Check permissions.'),
                                         style: const TextStyle(
                                           color: Colors.white,
                                           fontSize: 13,
@@ -209,7 +214,7 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
                                               );
                                           setState(() {});
                                         },
-                                        child: const Text('Retry'),
+                                        child: Text(tr(context, 'Retry')),
                                       ),
                                     ],
                                   ),
@@ -220,9 +225,8 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
                   ),
                 ),
                 const SizedBox(height: 4),
-                const Center(
-                  child: Text(
-                    'Point camera at barcode',
+                Center(
+                  child: Text(tr(context, 'Point camera at barcode'),
                     style: TextStyle(color: Colors.grey),
                   ),
                 ),
@@ -231,15 +235,14 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
               const SizedBox(height: 16),
 
               // ── Name field ────────────────────────────
-              const Text(
-                'Product Name',
+              Text(tr(context, 'Product Name'),
                 style: TextStyle(fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 6),
               TextFormField(
                 controller: _nameController,
                 decoration: InputDecoration(
-                  hintText: 'e.g. Coca Cola 500ml',
+                  hintText: tr(context, 'e.g. Coca Cola 500ml'),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
                   ),
@@ -250,13 +253,13 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
 
               const SizedBox(height: 16),
 
-              const Text('Cost price (optional)', style: TextStyle(fontWeight: FontWeight.w600)),
+              Text(tr(context, 'Cost price (optional)'), style: TextStyle(fontWeight: FontWeight.w600)),
               const SizedBox(height: 6),
-              TextFormField(controller: _costPriceController, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(hintText: '0.00'), validator: (v) { if (v == null || v.trim().isEmpty) return null; final n = double.tryParse(v); return n == null || n < 0 ? 'Enter a valid cost' : null; }),
+              TextFormField(controller: _costPriceController, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(hintText: tr(context, '0.00')), validator: (v) { if (v == null || v.trim().isEmpty) return null; final n = double.tryParse(v); return n == null || n < 0 ? tr(context, 'Enter a valid cost') : null; }),
               const SizedBox(height: 16),
-              const Text('Category', style: TextStyle(fontWeight: FontWeight.w600)),
+              Text(tr(context, 'Category'), style: TextStyle(fontWeight: FontWeight.w600)),
               const SizedBox(height: 6),
-              TextFormField(controller: _categoryController, decoration: const InputDecoration(hintText: 'e.g. Grocery')),
+              TextFormField(controller: _categoryController, decoration: InputDecoration(hintText: tr(context, 'e.g. Grocery'))),
               const SizedBox(height: 16),
               // ── Price & Quantity ──────────────────────
               Row(
@@ -265,8 +268,7 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'Price (' + AppConfig.currencyCode + ')',
+                        Text(tr(context, 'Price (${AppConfig.currencyCode})'),
                           style: TextStyle(fontWeight: FontWeight.w600),
                         ),
                         const SizedBox(height: 6),
@@ -274,15 +276,15 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
                           controller: _priceController,
                           keyboardType: TextInputType.number,
                           decoration: InputDecoration(
-                            hintText: '0.00',
+                            hintText: tr(context, '0.00'),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(10),
                             ),
-                            prefixIcon: const Icon(Icons.currency_rupee),
+                            prefixIcon: const Icon(Icons.currency_exchange),
                           ),
                           validator: (v) {
                             if (v == null || v.isEmpty) return 'Required';
-                            if (double.tryParse(v) == null || double.parse(v) < 0) return 'Enter a valid price';
+                            if (double.tryParse(v) == null || double.parse(v) < 0) return tr(context, 'Enter a valid price');
                             return null;
                           },
                         ),
@@ -294,8 +296,7 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'Quantity',
+                        Text(tr(context, 'Quantity'),
                           style: TextStyle(fontWeight: FontWeight.w600),
                         ),
                         const SizedBox(height: 6),
@@ -303,7 +304,7 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
                           controller: _quantityController,
                           keyboardType: TextInputType.number,
                           decoration: InputDecoration(
-                            hintText: '0',
+                            hintText: tr(context, '0'),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(10),
                             ),
@@ -311,7 +312,7 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
                           ),
                           validator: (v) {
                             if (v == null || v.isEmpty) return 'Required';
-                            if (int.tryParse(v) == null || int.parse(v) < 0) return 'Enter a valid quantity';
+                            if (int.tryParse(v) == null || int.parse(v) < 0) return tr(context, 'Enter a valid quantity');
                             return null;
                           },
                         ),
