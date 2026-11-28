@@ -24,6 +24,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
   bool _isProcessing = false;
   MobileScannerController? _scannerController;
   String? _lastScanned;
+  String _productSearch = '';
 
   @override
   void dispose() {
@@ -141,6 +142,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
       await DatabaseHelper.instance.completeSale(bill);
       ref.invalidate(inventoryProvider);
       ref.invalidate(billsProvider);
+      ref.invalidate(topSellingProductBarcodesProvider);
       ref.read(cartProvider.notifier).clearCart();
       if (_isScanning) {
         _scannerController?.dispose();
@@ -297,6 +299,109 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                         ],
                       ),
               ),
+            ),
+          ),
+
+          // ── Quick sale products ─────────────────────────
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(context.tr('Quick add products'),
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                const SizedBox(height: 6),
+                TextField(
+                  onChanged: (value) => setState(() => _productSearch = value.trim().toLowerCase()),
+                  decoration: InputDecoration(
+                    prefixIcon: const Icon(Icons.search),
+                    hintText: context.tr('Search products to add'),
+                    isDense: true,
+                    border: const OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                SizedBox(
+                  height: 112,
+                  child: ref.watch(inventoryProvider).when(
+                    loading: () => const Center(child: CircularProgressIndicator()),
+                    error: (error, _) => Center(child: Text(context.tr('Could not load inventory'))),
+                    data: (products) {
+                      final ranked = ref.watch(topSellingProductBarcodesProvider).valueOrNull
+                          ?? const <String>[];
+                      final quickProducts = products.where((product) {
+                        if (product.quantity <= 0) return false;
+                        if (_productSearch.isEmpty) return true;
+                        return product.name.toLowerCase().contains(_productSearch) ||
+                            product.barcode.toLowerCase().contains(_productSearch) ||
+                            product.category.toLowerCase().contains(_productSearch);
+                      }).toList();
+                      quickProducts.sort((a, b) {
+                        final ai = ranked.indexOf(a.barcode);
+                        final bi = ranked.indexOf(b.barcode);
+                        if (ai < 0 && bi < 0) return a.name.compareTo(b.name);
+                        if (ai < 0) return 1;
+                        if (bi < 0) return -1;
+                        return ai.compareTo(bi);
+                      });
+                      if (quickProducts.isEmpty) {
+                        return Center(child: Text(context.tr('No available products')));
+                      }
+                      return ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: quickProducts.length,
+                        separatorBuilder: (_, _) => const SizedBox(width: 8),
+                        itemBuilder: (context, index) {
+                          final product = quickProducts[index];
+                          return SizedBox(
+                            width: 148,
+                            child: Card(
+                              margin: EdgeInsets.zero,
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(12),
+                                onTap: _isProcessing ? null : () async {
+                                  final added = await ref.read(cartProvider.notifier).addItem(product);
+                                  if (!context.mounted) return;
+                                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                                    content: Text(added
+                                        ? '${product.name} ${context.tr('added to cart')}'
+                                        : '${product.name} — ${context.tr('maximum stock reached')}'),
+                                    backgroundColor: added ? Colors.green : Colors.orange,
+                                    duration: const Duration(milliseconds: 900),
+                                  ));
+                                },
+                                child: Padding(
+                                  padding: const EdgeInsets.all(9),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text(product.name, maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                                      Text(AppConfig.formatMoney(product.price),
+                                          maxLines: 1, overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(color: Color(0xFF2563EB), fontWeight: FontWeight.bold)),
+                                      Row(
+                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          Text('${context.tr('Stock')}: ${product.quantity}',
+                                              style: const TextStyle(fontSize: 10, color: Colors.grey)),
+                                          const Icon(Icons.add_circle, color: Color(0xFF16A34A), size: 20),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      );
+                    },
+                  ),
+                ),
+              ],
             ),
           ),
 
