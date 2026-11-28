@@ -147,7 +147,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
       }
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Sale completed successfully'), backgroundColor: Colors.green),
+          const SnackBar(content: Text(context.tr('Sale completed successfully')), backgroundColor: Colors.green),
         );
       }
       try {
@@ -252,7 +252,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                                                       );
                                                   setState(() {});
                                                 },
-                                                child: const Text('Retry'),
+                                                child: Text(context.tr('Retry')),
                                               ),
                                             ],
                                           ),
