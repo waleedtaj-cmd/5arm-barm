@@ -33,6 +33,7 @@ dependencies:
   # UI helpers
   intl: ^0.20.2
   uuid: ^4.4.0
+  shared_preferences: ^2.5.3
 
   cupertino_icons: ^1.0.8
 
