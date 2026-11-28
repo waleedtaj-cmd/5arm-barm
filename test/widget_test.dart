@@ -1,30 +1,35 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:pos_app/main.dart';
+import 'package:pos_app/models/product.dart';
+import 'package:pos_app/models/bill.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  group('Product persistence model', () {
+    test('round trips cost price and category', () {
+      final product = Product(barcode: '123', name: 'Tea', price: 12, costPrice: 7, category: 'Grocery', quantity: 4);
+      final restored = Product.fromMap(product.toMap());
+      expect(restored.costPrice, 7);
+      expect(restored.category, 'Grocery');
+      expect(restored.quantity, 4);
+    });
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    test('reads legacy rows without optional fields', () {
+      final product = Product.fromMap({'id': 1, 'barcode': '123', 'name': 'Tea', 'price': 12, 'quantity': 4});
+      expect(product.costPrice, 0);
+      expect(product.category, 'General');
+    });
+  });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+  group('Bill calculations', () {
+    test('calculates line subtotal and estimated profit', () {
+      final item = BillItem(barcode: '1', name: 'Item', price: 20, costPrice: 12, quantity: 3);
+      expect(item.subtotal, 60);
+      expect(item.estimatedProfit, 24);
+    });
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    test('legacy bill items default cost price to zero', () {
+      final item = BillItem.fromMap({'barcode': '1', 'name': 'Legacy', 'price': 5, 'quantity': 2});
+      expect(item.costPrice, 0);
+      expect(item.subtotal, 10);
+    });
   });
 }
