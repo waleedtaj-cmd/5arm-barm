@@ -23,16 +23,16 @@ class SettingsScreen extends ConsumerWidget {
       const Divider(),
       ListTile(leading: const Icon(Icons.backup), title: Text(tr(context, 'Copy JSON backup')), onTap: () async {
         try { final data = await DatabaseHelper.instance.exportStoreData(); await Clipboard.setData(ClipboardData(text: jsonEncode(data)));
-          if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(tr(context, 'Backup copied to clipboard'))));
+          if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr(context, 'Backup copied to clipboard'))));
         } catch (e) { if (context.mounted) _error(context, e); }
       }),
       ListTile(leading: const Icon(Icons.restore), title: Text(tr(context, 'Restore JSON backup')), onTap: () async {
         final c = TextEditingController();
         final yes = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(title: Text(tr(context, 'Restore backup')),
-          content: TextField(controller: c, minLines: 4, maxLines: 8, decoration: const InputDecoration(hintText: tr(context, 'Paste JSON backup'))),
+          content: TextField(controller: c, minLines: 4, maxLines: 8, decoration: InputDecoration(hintText: tr(context, 'Paste JSON backup'))),
           actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr(context, 'Cancel'))), FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr(context, 'Restore')))]));
         if (yes == true) { try { await DatabaseHelper.instance.importStoreData(jsonDecode(c.text) as Map<String,dynamic>); _refresh(ref);
-          if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(tr(context, 'Backup restored'))));
+          if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr(context, 'Backup restored'))));
         } catch (e) { if (context.mounted) _error(context, e); } }
         c.dispose();
       }),
@@ -40,19 +40,19 @@ class SettingsScreen extends ConsumerWidget {
         final yes = await _confirm(context, 'Load sample data?', 'Demo products will be added to your current inventory.');
         if (yes) { try { final stamp = DateTime.now().millisecondsSinceEpoch;
           for (var i=1; i<=5; i++) { await DatabaseHelper.instance.insertProduct(Product(barcode: 'DEMO-$stamp-$i', name: 'Sample product $i', price: i*10.0, costPrice: i*6.0, category: i.isEven?'Grocery':'General', quantity: i==5?0:10)); }
-          _refresh(ref); if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(tr(context, 'Sample data added'))));
+          _refresh(ref); if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr(context, 'Sample data added'))));
         } catch (e) { if (context.mounted) _error(context,e); } }
       }),
       ListTile(leading: const Icon(Icons.delete_forever, color: Colors.red), title: Text(tr(context, 'Reset store data'), style: TextStyle(color: Colors.red)), onTap: () async {
         final yes = await _confirm(context, 'Reset store data?', 'All products and bills will be permanently deleted. Export a backup first.');
         if (yes) { try { await DatabaseHelper.instance.resetStoreData(); _refresh(ref);
-          if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(tr(context, 'Store data reset'))));
+          if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr(context, 'Store data reset'))));
         } catch (e) { if (context.mounted) _error(context,e); } }
       }),
     ]),
   );
   static void _refresh(WidgetRef ref) { ref.invalidate(inventoryProvider); ref.invalidate(billsProvider); ref.invalidate(dashboardSummaryProvider); }
-  static Future<bool> _confirm(BuildContext context, String title, String body) async => await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(title: Text(title), content: Text(body), actions: [
+  static Future<bool> _confirm(BuildContext context, String title, String body) async => await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(title: Text(tr(context, title)), content: Text(tr(context, body)), actions: [
     TextButton(onPressed: () => Navigator.pop(ctx,false), child: Text(tr(context, 'Cancel'))), FilledButton(onPressed: () => Navigator.pop(ctx,true), child: Text(tr(context, 'Continue')))])) ?? false;
   static void _error(BuildContext context, Object error) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr(context, 'Operation failed: $error'))));
 }
