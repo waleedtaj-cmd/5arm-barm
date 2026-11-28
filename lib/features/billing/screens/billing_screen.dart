@@ -474,7 +474,7 @@ class _CartItemCard extends ConsumerWidget {
             SizedBox(
               width: 75,
               child: Text(
-                'Rs. ${item.subtotal.toStringAsFixed(2)}',
+                AppConfig.formatMoney(item.subtotal),
                 style: const TextStyle(
                     fontWeight: FontWeight.bold,
                     color: Color(0xFF2563EB)),
