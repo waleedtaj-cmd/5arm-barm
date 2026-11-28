@@ -30,7 +30,7 @@ class BillsHistoryScreen extends ConsumerWidget {
         error: (e, _) => Center(child: Text('${context.tr('Error')}: $e')),
         data: (bills) {
           if (bills.isEmpty) {
-            return const Center(
+            return Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
