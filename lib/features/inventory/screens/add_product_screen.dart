@@ -224,7 +224,7 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
                   ),
                 ),
                 const SizedBox(height: 4),
-                const Center(
+                Center(
                   child: Text(tr(context, 'Point camera at barcode'),
                     style: TextStyle(color: Colors.grey),
                   ),
