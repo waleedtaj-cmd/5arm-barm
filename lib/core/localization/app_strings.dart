@@ -121,6 +121,7 @@ String tr(BuildContext context, String value) {
   if (value.endsWith(' items')) return value.substring(0, value.length - 6) + ' عناصر';
   if (value.contains('  |  Stock: ')) return value.replaceFirst('  |  Stock: ', '  |  المخزون: ');
   if (value.startsWith('Stock: ') && value.contains(' |  In cart: ')) return value.replaceFirst('Stock: ', 'المخزون: ').replaceFirst(' |  In cart: ', ' | في السلة: ');
+  if (value.startsWith('Stock: ')) return 'المخزون: ' + value.substring(7);
   if (value.endsWith(' each')) return value.substring(0, value.length - 5) + ' للقطعة';
   if (value.endsWith(' added to cart')) return 'تمت إضافة ' + value.substring(0, value.length - 14) + ' إلى السلة';
   if (value.endsWith(' — maximum stock reached')) return value.substring(0, value.length - 25) + ' — وصلت للحد الأقصى للمخزون';
