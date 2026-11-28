@@ -39,7 +39,7 @@ class InventoryScreen extends ConsumerWidget {
         ),
         Expanded(child: inventory.when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, _) => Center(child: Text(context.tr('Could not load inventory: $e'))),
+          error: (e, _) => Center(child: Text('${context.tr('Could not load inventory')}: $e')),
           data: (products) {
             final visible = products.where((p) {
               final matchesText = search.isEmpty ||
