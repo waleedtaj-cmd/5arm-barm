@@ -1,7 +1,7 @@
 name: Flutter CI
 on:
   push:
-    branches: [main, feature/commercial-pos-upgrade]
+    branches: [main, feature/commercial-pos-upgrade, fix/flutter-analyze-32]
   pull_request:
     branches: [main]
   workflow_dispatch:
