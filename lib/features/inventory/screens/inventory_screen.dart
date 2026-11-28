@@ -103,7 +103,7 @@ class _ProductCard extends ConsumerWidget {
           } else if (value == 'delete' && product.id != null) {
             final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
               title: Text(context.tr('Delete product?')),
-              content: Text(context.tr('${context.tr(')Delete')} "${product.name}" ${context.tr('from inventory')}?'),
+              content: Text(context.tr('Are you sure you want to delete this product?')),
               actions: [
                 TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(context.tr('Cancel'))),
                 FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(context.tr('Delete'))),
