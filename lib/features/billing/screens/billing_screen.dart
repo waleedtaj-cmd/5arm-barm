@@ -208,7 +208,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                           ClipRRect(
                             borderRadius: BorderRadius.circular(16),
                             child: _scannerController == null
-                                ? const Center(
+                                ? Center(
                                     child: CircularProgressIndicator(
                                       color: Colors.white,
                                     ),
@@ -281,7 +281,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                             ),
                         ],
                       )
-                    : const Row(
+                    : Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Icon(Icons.qr_code_scanner, color: Colors.white),
