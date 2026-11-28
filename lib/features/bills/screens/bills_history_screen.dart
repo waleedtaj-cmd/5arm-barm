@@ -268,7 +268,7 @@ class _BillCard extends ConsumerWidget {
                           shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(10)),
                         ),
-                        onPressed: () => PdfService.generateAndOpenBill(bill, paperSize: ref.read(receiptPaperSizeProvider)),
+                        onPressed: () => PdfService.generateAndOpenBill(bill),
                         icon: const Icon(Icons.print),
                         label: const Text('Print / View PDF'),
                       ),
