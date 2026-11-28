@@ -38,7 +38,7 @@ class SettingsScreen extends ConsumerWidget {
       ListTile(leading: const Icon(Icons.science), title: const Text('Load sample data'), onTap: () async {
         final yes = await _confirm(context, 'Load sample data?', 'Demo products will be added to your current inventory.');
         if (yes) { try { final stamp = DateTime.now().millisecondsSinceEpoch;
-          for (var i=1; i<=5; i++) { await DatabaseHelper.instance.insertProduct(Product(barcode: 'DEMO-$stamp-$i', name: 'Sample product $i', price: i*10, costPrice: i*6, category: i.isEven?'Grocery':'General', quantity: i==5?0:10)); }
+          for (var i=1; i<=5; i++) { await DatabaseHelper.instance.insertProduct(Product(barcode: 'DEMO-$stamp-$i', name: 'Sample product $i', price: i*10.0, costPrice: i*6.0, category: i.isEven?'Grocery':'General', quantity: i==5?0:10)); }
           _refresh(ref); if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Sample data added')));
         } catch (e) { if (context.mounted) _error(context,e); } }
       }),
