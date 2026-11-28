@@ -4,14 +4,16 @@ import 'package:printing/printing.dart';
 import 'package:intl/intl.dart';
 import '../../core/config/app_config.dart';
 import '../../models/bill.dart';
+import '../../core/database/database_helper.dart';
 
 class PdfService {
   static Future<void> generateAndOpenBill(
     Bill bill, {
-    String paperSize = '80',
+    String? paperSize,
   }) async {
+    final selectedSize = paperSize ?? await DatabaseHelper.instance.getSetting('receipt_paper_size', defaultValue: '80');
     final pdf = pw.Document();
-    final is58mm = paperSize == '58';
+    final is58mm = selectedSize == '58';
     final pageFormat = is58mm ? PdfPageFormat.roll57 : PdfPageFormat.roll80;
     final dateText = DateFormat('yyyy-MM-dd  HH:mm').format(bill.createdAt);
     final currency = AppConfig.currencySymbol;
