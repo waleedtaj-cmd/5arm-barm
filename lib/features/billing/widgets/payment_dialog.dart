@@ -21,8 +21,18 @@ class _PaymentDialogState extends State<PaymentDialog> {
   String _type = 'fixed';
   String _method = 'Cash';
   bool _submitted = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _discount.addListener(_discountChanged);
+  }
+
+  void _discountChanged() => setState(() {});
+
   @override
   void dispose() {
+    _discount.removeListener(_discountChanged);
     _discount.dispose();
     super.dispose();
   }
@@ -59,7 +69,6 @@ class _PaymentDialogState extends State<PaymentDialog> {
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
-                onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
                   labelText: context.tr('discount'),
                   errorText: _submitted && !valid
