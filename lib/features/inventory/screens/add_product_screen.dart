@@ -106,7 +106,7 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(context.tr('Could not save product: $error')), backgroundColor: Colors.red),
+          SnackBar(content: Text('${context.tr('Could not save product')}: $error'), backgroundColor: Colors.red),
         );
       }
     } finally {
@@ -241,7 +241,7 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
               TextFormField(
                 controller: _nameController,
                 decoration: InputDecoration(
-                  hintText: 'e.g. Coca Cola 500ml',
+                  hintText: context.tr('e.g. Coca Cola 500ml'),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
                   ),
@@ -258,7 +258,7 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
               const SizedBox(height: 16),
               Text(context.tr('Category'), style: TextStyle(fontWeight: FontWeight.w600)),
               const SizedBox(height: 6),
-              TextFormField(controller: _categoryController, decoration: const InputDecoration(hintText: 'e.g. Grocery')),
+              TextFormField(controller: _categoryController, decoration: const InputDecoration(hintText: context.tr('e.g. Grocery'))),
               const SizedBox(height: 16),
               // ── Price & Quantity ──────────────────────
               Row(
@@ -267,7 +267,7 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(context.tr('Price (${AppConfig.currencyCode})'),
+                        Text('${context.tr('Price')} (${AppConfig.currencyCode})',
                           style: TextStyle(fontWeight: FontWeight.w600),
                         ),
                         const SizedBox(height: 6),
