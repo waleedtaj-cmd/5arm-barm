@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/database/database_helper.dart';
@@ -30,9 +30,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Future<void> _saveReceiptSize(String size) async {
     ref.read(receiptPaperSizeProvider.notifier).state = size;
     await DatabaseHelper.instance.setSetting('receipt_paper_size', size);
-    if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Receipt paper size set to $size mm')),
-    );
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Receipt paper size set to $size mm')),
+      );
+    }
   }
 
   @override
