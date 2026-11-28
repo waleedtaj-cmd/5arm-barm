@@ -7,6 +7,7 @@ import '../../bills/providers/bills_provider.dart';
 import '../../inventory/providers/inventory_provider.dart';
 import '../../../core/database/database_helper.dart';
 import '../../../core/config/app_config.dart';
+import '../../../core/providers/app_providers.dart';
 import '../../../models/bill.dart';
 import '../../../shared/services/pdf_service.dart';
 import 'package:uuid/uuid.dart';
@@ -96,13 +97,13 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
             DropdownButtonFormField<String>(
               initialValue: discountType,
               decoration: const InputDecoration(labelText: 'Discount type'),
-              items: const [DropdownMenuItem(value: 'fixed', child: Text('Fixed amount')), DropdownMenuItem(value: 'percent', child: Text('Percentage'))],
+              items: [DropdownMenuItem(value: 'fixed', child: Text(context.tr('Fixed amount'))), DropdownMenuItem(value: 'percent', child: Text(context.tr('Percentage')))],
               onChanged: (v) => setDialogState(() => discountType = v ?? 'fixed'),
             ),
             DropdownButtonFormField<String>(
               initialValue: paymentMethod,
               decoration: const InputDecoration(labelText: 'Payment method'),
-              items: const ['Cash', 'Card', 'Bank transfer', 'Wallet'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
+              items: ['Cash', 'Card', 'Bank transfer', 'Wallet'].map((v) => DropdownMenuItem(value: v, child: Text(context.tr(v)))).toList(),
               onChanged: (v) => setDialogState(() => paymentMethod = v ?? 'Cash'),
             ),
             const SizedBox(height: 8),
@@ -148,11 +149,11 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
       }
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text(context.tr('Sale completed successfully')), backgroundColor: Colors.green),
+          SnackBar(content: Text(context.tr('Sale completed successfully')), backgroundColor: Colors.green),
         );
       }
       try {
-        await PdfService.generateAndOpenBill(bill);
+        await PdfService.generateAndOpenBill(bill, paperSize: ref.read(receiptPaperSizeProvider), languageCode: ref.read(localeProvider).languageCode);
       } catch (printError) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
