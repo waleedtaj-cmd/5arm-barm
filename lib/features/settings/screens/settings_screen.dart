@@ -17,7 +17,7 @@ class SettingsScreen extends ConsumerWidget {
     appBar: AppBar(title: Text(tr(context, 'Settings'))),
     body: ListView(children: [
       ListTile(title: Text(tr(context, 'Language')), trailing: SegmentedButton<String>(
-        segments: const [ButtonSegment(value: 'en', label: Text(tr(context, 'EN'))), ButtonSegment(value: 'ar', label: Text(tr(context, 'ع')))],
+        segments: [ButtonSegment(value: 'en', label: Text(tr(context, 'EN'))), ButtonSegment(value: 'ar', label: Text(tr(context, 'ع')))],
         selected: {ref.watch(localeProvider).languageCode},
         onSelectionChanged: (v) => ref.read(localeProvider.notifier).state = Locale(v.first))),
       const Divider(),
