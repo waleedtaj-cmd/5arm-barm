@@ -109,7 +109,7 @@ class _BillCard extends ConsumerWidget {
                         style: const TextStyle(
                             color: Colors.grey, fontSize: 12)),
                     const SizedBox(height: 2),
-                    Text(context.tr('$itemCount item${itemCount > 1 ? ')s' : ''}',
+                    Text('$itemCount item${itemCount > 1 ? 's' : ''}',
                         style: const TextStyle(
                             color: Colors.grey, fontSize: 12)),
                   ],
@@ -246,7 +246,7 @@ class _BillCard extends ConsumerWidget {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(context.tr('Total').toUpperCase(),
+                        Text(context.tr('Total').toUpperCase(),
                             style: TextStyle(
                                 fontWeight: FontWeight.bold,
                                 fontSize: 16)),
