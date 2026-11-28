@@ -102,3 +102,21 @@ final cartTotalProvider = Provider<double>((ref) {
   final items = ref.watch(cartProvider);
   return items.fold(0, (sum, item) => sum + item.subtotal);
 });
+
+/// Product ranking for the quick-sale panel, based on quantities in saved bills.
+final topSellingProductBarcodesProvider = FutureProvider<List<String>>((ref) async {
+  final bills = await DatabaseHelper.instance.getAllBills();
+  final soldQuantities = <String, int>{};
+  for (final bill in bills) {
+    for (final item in bill.items) {
+      soldQuantities.update(
+        item.barcode,
+        (quantity) => quantity + item.quantity,
+        ifAbsent: () => item.quantity,
+      );
+    }
+  }
+  final ranked = soldQuantities.entries.toList()
+    ..sort((a, b) => b.value.compareTo(a.value));
+  return ranked.map((entry) => entry.key).toList();
+});
