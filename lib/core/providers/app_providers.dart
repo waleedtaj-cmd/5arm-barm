@@ -5,4 +5,4 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 final localeProvider = StateProvider<Locale>((ref) => const Locale('ar'));
 
 /// A4, roll80, or roll58. The selected value is used by the receipt renderer.
-final receiptPaperSizeProvider = StateProvider<String>((ref) => 'roll80');
+final receiptPaperSizeProvider = StateProvider<String>((ref) => 'roll58');
