@@ -59,11 +59,13 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${product.name} is out of stock'), backgroundColor: Colors.orange));
       } else {
         final added = await ref.read(cartProvider.notifier).addItem(product);
-        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(added ? '${product.name} added to cart' : '${product.name} — maximum stock reached'),
-          backgroundColor: added ? Colors.green : Colors.orange,
-          duration: const Duration(seconds: 1),
-        ));
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(added ? '${product.name} added to cart' : '${product.name} — maximum stock reached'),
+            backgroundColor: added ? Colors.green : Colors.orange,
+            duration: const Duration(seconds: 1),
+          ));
+        }
       }
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Barcode lookup failed: $error'), backgroundColor: Colors.red));
@@ -148,7 +150,15 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
           const SnackBar(content: Text('Sale completed successfully'), backgroundColor: Colors.green),
         );
       }
-      try {\n        await PdfService.generateAndOpenBill(bill);\n      } catch (printError) {\n        if (mounted) ScaffoldMessenger.of(context).showSnackBar(\n          SnackBar(content: Text('Sale saved, but receipt could not be opened: $printError')),\n        );\n      }
+      try {
+        await PdfService.generateAndOpenBill(bill);
+      } catch (printError) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Sale saved, but receipt could not be opened: $printError')),
+          );
+        }
+      }
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
