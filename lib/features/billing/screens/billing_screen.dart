@@ -231,8 +231,8 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                                               ),
                                               const SizedBox(height: 8),
                                               Text(
-                                                error.errorDetails?.message ??
-                                                    'Camera error. Check permissions.',
+                                                tr(context, error.errorDetails?.message ??
+                                                    'Camera error. Check permissions.'),
                                                 style: const TextStyle(
                                                   color: Colors.white,
                                                   fontSize: 12,
