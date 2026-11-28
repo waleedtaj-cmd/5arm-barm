@@ -63,7 +63,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
         final added = await ref.read(cartProvider.notifier).addItem(product);
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(added ? '${product.name} added to cart' : '${product.name} — maximum stock reached'),
+          content: Text(added ? '${product.name} ${context.tr('added to cart')}' : '${product.name} — ${context.tr('maximum stock reached')}'),
           backgroundColor: added ? Colors.green : Colors.orange,
           duration: const Duration(seconds: 1),
           ));
@@ -96,7 +96,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
             TextField(controller: discountController, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: context.tr('Discount amount'))),
             DropdownButtonFormField<String>(
               initialValue: discountType,
-              decoration: InputDecoration(labelText: 'Discount type'),
+              decoration: InputDecoration(labelText: context.tr('Discount type')),
               items: [DropdownMenuItem(value: 'fixed', child: Text(context.tr('Fixed amount'))), DropdownMenuItem(value: 'percent', child: Text(context.tr('Percentage')))],
               onChanged: (v) => setDialogState(() => discountType = v ?? 'fixed'),
             ),
