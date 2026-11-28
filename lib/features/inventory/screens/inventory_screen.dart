@@ -91,10 +91,11 @@ class _ProductCard extends ConsumerWidget {
     final out = product.quantity == 0;
     final low = product.quantity > 0 && product.quantity <= AppConfig.lowStockThreshold;
     final color = out ? Colors.red : low ? Colors.orange : Colors.green;
+    final barcodeLabel = product.barcode.startsWith('MANUAL-') ? tr(context, 'No barcode') : product.barcode;
     return Card(child: ListTile(
       leading: CircleAvatar(backgroundColor: color.withValues(alpha: .12), child: Icon(Icons.inventory_2, color: color)),
       title: Text(product.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Text(tr(context, '${product.category} • ${product.barcode}\n${AppConfig.formatMoney(product.price)}  |  Stock: ${product.quantity}'), maxLines: 2, overflow: TextOverflow.ellipsis),
+      subtitle: Text(tr(context, '${product.category} • $barcodeLabel\n${AppConfig.formatMoney(product.price)}  |  Stock: ${product.quantity}'), maxLines: 2, overflow: TextOverflow.ellipsis),
       isThreeLine: true,
       trailing: PopupMenuButton<String>(
         onSelected: (value) async {
