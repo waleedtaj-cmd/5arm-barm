@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Shared by widgets and offline PDF generation; keys are checked in tests.
 class AppStrings {

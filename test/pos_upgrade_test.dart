@@ -1,5 +1,4 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:store_desk/core/l10n/app_strings.dart';
@@ -12,6 +11,7 @@ import 'package:store_desk/features/billing/widgets/product_catalog.dart';
 import 'package:store_desk/features/dashboard/providers/dashboard_provider.dart';
 import 'package:store_desk/features/inventory/providers/inventory_provider.dart';
 import 'package:store_desk/features/bills/providers/bills_provider.dart';
+import 'package:store_desk/features/bills/screens/bills_history_screen.dart';
 import 'package:store_desk/models/bill.dart';
 import 'package:store_desk/models/product.dart';
 import 'package:store_desk/main.dart';
@@ -246,6 +246,42 @@ void main() {
       expect(find.text('الإجمالي: ج.م 90.00'), findsOneWidget);
     },
   );
+  for (final language in ['ar', 'en']) {
+    testWidgets('receipt list and details preserve LTR numbers in $language', (
+      tester,
+    ) async {
+      final bill = Bill(
+        billNumber: 'BILL-LTR12345',
+        items: [
+          BillItem(barcode: '123', name: 'شاي Tea', price: 20, quantity: 1),
+        ],
+        totalAmount: 20,
+        createdAt: DateTime(2026, 11, 28, 12),
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            billsProvider.overrideWith(() => _Bills([bill])),
+          ],
+          child: host(const BillsHistoryScreen(), language: language),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<Text>(find.text(bill.billNumber)).textDirection,
+        TextDirection.ltr,
+      );
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.text(bill.billNumber));
+      await tester.pumpAndSettle();
+      expect(find.byType(BillDetailScreen), findsOneWidget);
+      expect(
+        tester.widget<Text>(find.text(bill.billNumber)).textDirection,
+        TextDirection.ltr,
+      );
+      expect(tester.takeException(), isNull);
+    });
+  }
   for (final language in ['ar', 'en']) {
     for (final brightness in [Brightness.light, Brightness.dark]) {
       testWidgets(

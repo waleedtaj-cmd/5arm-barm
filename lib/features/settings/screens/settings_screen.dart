@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/database/database_helper.dart';
@@ -284,7 +284,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                               await Clipboard.setData(
                                 ClipboardData(text: jsonEncode(data)),
                               );
-                              if (mounted) {
+                              if (context.mounted) {
                                 showMessage(
                                   context,
                                   context.tr('backupCopied'),
@@ -316,7 +316,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                     context.tr('sampleTitle'),
                                     context.tr('sampleHint'),
                                   ) ||
-                                  !mounted) {
+                                  !context.mounted) {
                                 return;
                               }
                               final sampleName = context.tr('sampleProduct');
@@ -336,7 +336,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                   );
                                 }
                                 _refresh();
-                                if (mounted) {
+                                if (context.mounted) {
                                   showMessage(
                                     context,
                                     context.tr('sampleAdded'),
@@ -365,13 +365,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                     context.tr('resetTitle'),
                                     context.tr('resetHint'),
                                   ) ||
-                                  !mounted) {
+                                  !context.mounted) {
                                 return;
                               }
                               await _run(() async {
                                 await DatabaseHelper.instance.resetStoreData();
                                 _refresh(clearCart: true);
-                                if (mounted) {
+                                if (context.mounted) {
                                   showMessage(context, context.tr('resetDone'));
                                 }
                               });
