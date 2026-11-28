@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../../core/localization/app_strings.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../providers/bills_provider.dart';
@@ -15,7 +16,7 @@ class BillsHistoryScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Bills History'),
+        title: Text(tr(context, 'Bills History')),
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
@@ -25,7 +26,7 @@ class BillsHistoryScreen extends ConsumerWidget {
       ),
       body: billsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Error: $e')),
+        error: (e, _) => Center(child: Text(tr(context, 'Error: $e'))),
         data: (bills) {
           if (bills.isEmpty) {
             return const Center(
@@ -35,10 +36,10 @@ class BillsHistoryScreen extends ConsumerWidget {
                   Icon(Icons.receipt_long_outlined,
                       size: 64, color: Colors.grey),
                   SizedBox(height: 12),
-                  Text('No bills yet',
+                  Text(tr(context, 'No bills yet'),
                       style: TextStyle(color: Colors.grey, fontSize: 16)),
                   SizedBox(height: 4),
-                  Text('Bills will appear here after checkout',
+                  Text(tr(context, 'Bills will appear here after checkout'),
                       style: TextStyle(color: Colors.grey)),
                 ],
               ),
@@ -107,7 +108,7 @@ class _BillCard extends ConsumerWidget {
                         style: const TextStyle(
                             color: Colors.grey, fontSize: 12)),
                     const SizedBox(height: 2),
-                    Text('$itemCount item${itemCount > 1 ? 's' : ''}',
+                    Text(tr(context, '$itemCount item${itemCount > 1 ? ')s' : ''}',
                         style: const TextStyle(
                             color: Colors.grey, fontSize: 12)),
                   ],
@@ -139,18 +140,17 @@ class _BillCard extends ConsumerWidget {
                           final confirm = await showDialog<bool>(
                             context: context,
                             builder: (_) => AlertDialog(
-                              title: const Text('Delete Bill'),
-                              content: Text(
-                                  'Delete ${bill.billNumber}?'),
+                              title: Text(tr(context, 'Delete Bill')),
+                              content: Text(tr(context, 'Delete ${bill.billNumber}?')),
                               actions: [
                                 TextButton(
                                     onPressed: () =>
                                         Navigator.pop(context, false),
-                                    child: const Text('Cancel')),
+                                    child: Text(tr(context, 'Cancel'))),
                                 TextButton(
                                     onPressed: () =>
                                         Navigator.pop(context, true),
-                                    child: const Text('Delete',
+                                    child: Text(tr(context, 'Delete'),
                                         style:
                                             TextStyle(color: Colors.red))),
                               ],
@@ -229,7 +229,7 @@ class _BillCard extends ConsumerWidget {
                                   child: Text(item.name,
                                       style: const TextStyle(
                                           fontSize: 14))),
-                              Text('x${item.quantity}',
+                              Text(tr(context, 'x${item.quantity}'),
                                   style: const TextStyle(
                                       color: Colors.grey)),
                               const SizedBox(width: 12),
@@ -245,7 +245,7 @@ class _BillCard extends ConsumerWidget {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text('TOTAL',
+                        Text(tr(context, 'TOTAL'),
                             style: TextStyle(
                                 fontWeight: FontWeight.bold,
                                 fontSize: 16)),
@@ -271,7 +271,7 @@ class _BillCard extends ConsumerWidget {
                         onPressed: () =>
                             PdfService.generateAndOpenBill(bill),
                         icon: const Icon(Icons.print),
-                        label: const Text('Print / View PDF'),
+                        label: Text(tr(context, 'Print / View PDF')),
                       ),
                     ),
                   ],
