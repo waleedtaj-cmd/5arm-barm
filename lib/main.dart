@@ -67,12 +67,12 @@ class MainShell extends ConsumerWidget {
         selectedIndex: currentIndex,
         onDestinationSelected: (index) =>
             ref.read(navIndexProvider.notifier).state = index,
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.dashboard), label: 'Dashboard'),
-          NavigationDestination(icon: Icon(Icons.inventory_2), label: 'Inventory'),
-          NavigationDestination(icon: Icon(Icons.point_of_sale), label: 'Billing'),
-          NavigationDestination(icon: Icon(Icons.receipt_long), label: 'Bills'),
-          NavigationDestination(icon: Icon(Icons.settings_outlined), label: 'Settings'),
+        destinations: [
+          NavigationDestination(icon: Icon(Icons.dashboard), label: context.tr('Dashboard')),
+          NavigationDestination(icon: Icon(Icons.inventory_2), label: context.tr('Inventory')),
+          NavigationDestination(icon: Icon(Icons.point_of_sale), label: context.tr('Billing')),
+          NavigationDestination(icon: Icon(Icons.receipt_long), label: context.tr('Bills')),
+          NavigationDestination(icon: Icon(Icons.settings_outlined), label: context.tr('Settings')),
         ],
       ),
     );
@@ -85,28 +85,28 @@ class DashboardScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final summary = ref.watch(dashboardSummaryProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Dashboard'), actions: [
+      appBar: AppBar(title: Text(context.tr('Dashboard')), actions: [
         IconButton(icon: const Icon(Icons.settings_outlined), onPressed: () => ref.read(navIndexProvider.notifier).state = 4),
       ]),
       body: RefreshIndicator(onRefresh: () async => ref.invalidate(dashboardSummaryProvider),
         child: ListView(padding: const EdgeInsets.all(16), children: [
           summary.when(
             loading: () => const LinearProgressIndicator(),
-            error: (e, _) => Text('Unable to load analytics: $e'),
+            error: (e, _) => Text('${context.tr('Unable to load analytics')}: $e'),
             data: (m) => Wrap(spacing: 10, runSpacing: 10, children: [
-              _MetricCard(title: "Today's sales", value: AppConfig.formatMoney(m['sales'] as num), icon: Icons.payments_outlined),
-              _MetricCard(title: 'Bills today', value: m['bills'].toString(), icon: Icons.receipt_long),
-              _MetricCard(title: 'Estimated profit', value: AppConfig.formatMoney(m['profit'] as num), icon: Icons.trending_up),
-              _MetricCard(title: 'Low stock', value: m['lowStock'].toString(), icon: Icons.warning_amber, onTap: () { ref.read(inventoryStockFilterProvider.notifier).state = 'low'; ref.read(navIndexProvider.notifier).state = 1; }),
-              _MetricCard(title: 'Out of stock', value: m['outOfStock'].toString(), icon: Icons.inventory_2_outlined, onTap: () { ref.read(inventoryStockFilterProvider.notifier).state = 'out'; ref.read(navIndexProvider.notifier).state = 1; }),
+              _MetricCard(title: context.tr("Today's sales"), value: AppConfig.formatMoney(m['sales'] as num), icon: Icons.payments_outlined),
+              _MetricCard(title: context.tr('Bills today'), value: m['bills'].toString(), icon: Icons.receipt_long),
+              _MetricCard(title: context.tr('Estimated profit'), value: AppConfig.formatMoney(m['profit'] as num), icon: Icons.trending_up),
+              _MetricCard(title: context.tr('Low stock'), value: m['lowStock'].toString(), icon: Icons.warning_amber, onTap: () { ref.read(inventoryStockFilterProvider.notifier).state = 'low'; ref.read(navIndexProvider.notifier).state = 1; }),
+              _MetricCard(title: context.tr('Out of stock'), value: m['outOfStock'].toString(), icon: Icons.inventory_2_outlined, onTap: () { ref.read(inventoryStockFilterProvider.notifier).state = 'out'; ref.read(navIndexProvider.notifier).state = 1; }),
             ]),
           ),
           const SizedBox(height: 24),
-          const Text('Quick actions', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          Text(context.tr('Quick actions'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
           Wrap(spacing: 8, children: [
-            ActionChip(avatar: const Icon(Icons.point_of_sale), label: const Text('Start sale'), onPressed: () => ref.read(navIndexProvider.notifier).state = 2),
-            ActionChip(avatar: const Icon(Icons.inventory_2), label: const Text('Inventory'), onPressed: () => ref.read(navIndexProvider.notifier).state = 1),
-            ActionChip(avatar: const Icon(Icons.receipt_long), label: const Text('Sales history'), onPressed: () => ref.read(navIndexProvider.notifier).state = 3),
+            ActionChip(avatar: const Icon(Icons.point_of_sale), label: Text(context.tr('Start sale')), onPressed: () => ref.read(navIndexProvider.notifier).state = 2),
+            ActionChip(avatar: const Icon(Icons.inventory_2), label: Text(context.tr('Inventory')), onPressed: () => ref.read(navIndexProvider.notifier).state = 1),
+            ActionChip(avatar: const Icon(Icons.receipt_long), label: Text(context.tr('Sales history')), onPressed: () => ref.read(navIndexProvider.notifier).state = 3),
           ]),
         ]),
       ),
