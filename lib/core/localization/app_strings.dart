@@ -98,8 +98,13 @@ String tr(BuildContext context, String value) {
   if (value.startsWith('Could not load inventory: ')) return 'تعذّر تحميل المخزون: ' + value.substring(25);
   if (value.startsWith('Delete ') && value.endsWith('?')) return 'حذف ' + value.substring(7, value.length - 1) + '؟';
   if (value.startsWith('Delete "') && value.endsWith(' from inventory?')) return 'هل تريد حذف المنتج ' + value.substring(8, value.length - 16) + ' من المخزون؟';
+  if (value == 'Demo products will be added to your current inventory.') return 'ستتم إضافة منتجات تجريبية إلى مخزونك الحالي.';
+  if (value == 'All products and bills will be permanently deleted. Export a backup first.') return 'سيتم حذف كل المنتجات والفواتير نهائياً. صدّر نسخة احتياطية أولاً.';
   if (value.startsWith('Operation failed: ')) return 'فشلت العملية: ' + value.substring(18);
   if (value.startsWith('Error: ')) return 'خطأ: ' + value.substring(7);
+  if (value.endsWith(' item')) return value.substring(0, value.length - 5) + ' عنصر';
+  if (value.endsWith(' items')) return value.substring(0, value.length - 6) + ' عناصر';
+  if (value.contains('  |  Stock: ')) return value.replaceFirst('  |  Stock: ', '  |  المخزون: ');
   if (value.startsWith('Stock: ') && value.contains(' |  In cart: ')) return value.replaceFirst('Stock: ', 'المخزون: ').replaceFirst(' |  In cart: ', ' | في السلة: ');
   if (value.endsWith(' each')) return value.substring(0, value.length - 5) + ' للقطعة';
   if (value.endsWith(' added to cart')) return 'تمت إضافة ' + value.substring(0, value.length - 14) + ' إلى السلة';
