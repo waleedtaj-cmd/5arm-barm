@@ -5,8 +5,8 @@ class AppConfig {
   AppConfig._();
   static const String appName = 'StoreDesk';
   static const String businessName = 'My Store';
-  static const String currencyCode = 'SAR';
-  static const String currencySymbol = 'ر.س';
+  static const String currencyCode = 'EGP';
+  static const String currencySymbol = 'ج.م';
   static const double taxPercent = 0;
   static const int lowStockThreshold = 5;
   static const String receiptHeader = '';
