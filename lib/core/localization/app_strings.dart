@@ -1,12 +1,12 @@
 import 'package:flutter/widgets.dart';
 
 const Map<String, String> _arabic = {
+  "Today's sales": "مبيعات اليوم",
   "Dashboard": "لوحة التحكم",
   "Inventory": "المخزون",
   "Billing": "نقطة البيع",
   "Bills": "الفواتير",
   "Settings": "الإعدادات",
-  "Today's sales": "مبيعات اليوم",
   "Bills today": "فواتير اليوم",
   "Estimated profit": "الأرباح التقديرية",
   "Low stock": "مخزون منخفض",
@@ -77,72 +77,34 @@ const Map<String, String> _arabic = {
   "Enter a valid price": "أدخل سعراً صحيحاً",
   "Enter a valid quantity": "أدخل كمية صحيحة",
   "Required": "هذا الحقل مطلوب",
-
+  "EN": "EN",
+  "No products yet. Add your first product.": "لا توجد منتجات حتى الآن. أضف أول منتج.",
+  "No matching products": "لا توجد منتجات مطابقة",
 };
 
 String tr(BuildContext context, String value) {
   if (Localizations.localeOf(context).languageCode != 'ar') return value;
-  final direct = _arabic[value];
-  if (direct != null) return direct;
-  if (value.startsWith('Unable to load analytics: ')) return 'تعذّر تحميل الإحصائيات: ${value.substring(27)}';
-  if (value.startsWith('Product not found for barcode: ')) return 'لم يتم العثور على منتج بالباركود: ${value.substring(31)}';
-  if (value.endsWith(' is out of stock')) return 'المنتج ${value.substring(0, value.length - 16)} غير متوفر في المخزون';
-  if (value.startsWith('Barcode lookup failed: ')) return 'فشل البحث بالباركود: ${value.substring(23)}';
-  if (value.startsWith('Bills today: ')) return 'فواتير اليوم: ' + value.substring(13);
-  if (value.startsWith('Estimated profit: ')) return 'الأرباح التقديرية: ' + value.substring(18);
+  final translated = _arabic[value];
+  if (translated != null) return translated;
+  if (value.startsWith('Unable to load analytics: ')) return 'تعذّر تحميل الإحصائيات: ' + value.substring(27);
+  if (value.startsWith('Product not found for barcode: ')) return 'لم يتم العثور على منتج بالباركود: ' + value.substring(31);
+  if (value.endsWith(' is out of stock')) return 'المنتج ' + value.substring(0, value.length - 16) + ' غير متوفر في المخزون';
+  if (value.startsWith('Barcode lookup failed: ')) return 'فشل البحث بالباركود: ' + value.substring(23);
+  if (value.startsWith('Subtotal: ')) return 'المجموع الفرعي: ' + value.substring(10);
+  if (value.startsWith('Tax rate: ')) return 'نسبة الضريبة: ' + value.substring(10);
+  if (value.startsWith('Sale saved, but receipt could not be opened: ')) return 'تم حفظ البيع، لكن تعذّر فتح الإيصال: ' + value.substring(45);
+  if (value.startsWith('Could not complete sale: ')) return 'تعذّر إتمام عملية البيع: ' + value.substring(24);
+  if (value.startsWith('Could not save product: ')) return 'تعذّر حفظ المنتج: ' + value.substring(23);
+  if (value.startsWith('Could not load inventory: ')) return 'تعذّر تحميل المخزون: ' + value.substring(25);
+  if (value.startsWith('Delete ') && value.endsWith('?')) return 'حذف ' + value.substring(7, value.length - 1) + '؟';
+  if (value.startsWith('Delete "') && value.endsWith(' from inventory?')) return 'هل تريد حذف المنتج ' + value.substring(8, value.length - 16) + ' من المخزون؟';
+  if (value.startsWith('Operation failed: ')) return 'فشلت العملية: ' + value.substring(18);
+  if (value.startsWith('Error: ')) return 'خطأ: ' + value.substring(7);
+  if (value.startsWith('Stock: ') && value.contains(' |  In cart: ')) return value.replaceFirst('Stock: ', 'المخزون: ').replaceFirst(' |  In cart: ', ' | في السلة: ');
   if (value.endsWith(' each')) return value.substring(0, value.length - 5) + ' للقطعة';
   if (value.endsWith(' added to cart')) return 'تمت إضافة ' + value.substring(0, value.length - 14) + ' إلى السلة';
   if (value.endsWith(' — maximum stock reached')) return value.substring(0, value.length - 25) + ' — وصلت للحد الأقصى للمخزون';
-  if (RegExp(r'^\\d+ items? return 'المجموع الفرعي: ${value.substring(10)}';
-  if (value.startsWith('Tax rate: ')) return 'نسبة الضريبة: ${value.substring(10)}';
-  if (value.startsWith('Sale saved, but receipt could not be opened: ')) return 'تم حفظ البيع، لكن تعذّر فتح الإيصال: ${value.substring(45)}';
-  if (value.startsWith('Could not complete sale: ')) return 'تعذّر إتمام عملية البيع: ${value.substring(24)}';
-  if (value.startsWith('Could not save product: ')) return 'تعذّر حفظ المنتج: ${value.substring(23)}';
-  if (value.startsWith('Could not load inventory: ')) return 'تعذّر تحميل المخزون: ${value.substring(25)}';
-  if (value.startsWith('Delete ') && value.endsWith('?')) return 'حذف ' + value.substring(7, value.length - 1) + '؟';
-  if (value.startsWith('Delete "') && value.endsWith(' from inventory?')) return 'هل تريد حذف المنتج ' + value.substring(8, value.length - 16) + ' من المخزون؟';
-  if (value.startsWith('Operation failed: ')) return 'فشلت العملية: ${value.substring(18)}';
-  if (value.startsWith('Error: ')) return 'خطأ: ${value.substring(7)}';
-  if (value.startsWith('Stock: ') && value.contains(' |  In cart: ')) return value.replaceFirst('Stock: ', 'المخزون: ').replaceFirst(' |  In cart: ', ' | في السلة: ');
+  if (value.startsWith('x')) return '×' + value.substring(1);
   if (value.startsWith('Print / View')) return 'طباعة / عرض PDF';
-  if (value == 'Cart is empty') return 'السلة فارغة';
-  if (value == 'No products yet. Add your first product.') return 'لا توجد منتجات. أضف أول منتج.';
-  if (value == 'No matching products') return 'لا توجد منتجات مطابقة';
-  return value;
-}
-).hasMatch(value)) return value.split(' ').first + ' منتجات';
-  if (value.startsWith('x') && RegExp(r'^x\\d+ return 'المجموع الفرعي: ${value.substring(10)}';
-  if (value.startsWith('Tax rate: ')) return 'نسبة الضريبة: ${value.substring(10)}';
-  if (value.startsWith('Sale saved, but receipt could not be opened: ')) return 'تم حفظ البيع، لكن تعذّر فتح الإيصال: ${value.substring(45)}';
-  if (value.startsWith('Could not complete sale: ')) return 'تعذّر إتمام عملية البيع: ${value.substring(24)}';
-  if (value.startsWith('Could not save product: ')) return 'تعذّر حفظ المنتج: ${value.substring(23)}';
-  if (value.startsWith('Could not load inventory: ')) return 'تعذّر تحميل المخزون: ${value.substring(25)}';
-  if (value.startsWith('Delete ') && value.endsWith('?')) return 'حذف ' + value.substring(7, value.length - 1) + '؟';
-  if (value.startsWith('Delete "') && value.endsWith(' from inventory?')) return 'هل تريد حذف المنتج ' + value.substring(8, value.length - 16) + ' من المخزون؟';
-  if (value.startsWith('Operation failed: ')) return 'فشلت العملية: ${value.substring(18)}';
-  if (value.startsWith('Error: ')) return 'خطأ: ${value.substring(7)}';
-  if (value.startsWith('Stock: ') && value.contains(' |  In cart: ')) return value.replaceFirst('Stock: ', 'المخزون: ').replaceFirst(' |  In cart: ', ' | في السلة: ');
-  if (value.startsWith('Print / View')) return 'طباعة / عرض PDF';
-  if (value == 'Cart is empty') return 'السلة فارغة';
-  if (value == 'No products yet. Add your first product.') return 'لا توجد منتجات. أضف أول منتج.';
-  if (value == 'No matching products') return 'لا توجد منتجات مطابقة';
-  return value;
-}
-).hasMatch(value)) return '×' + value.substring(1);
-  if (value.startsWith('Subtotal: ')) return 'المجموع الفرعي: ${value.substring(10)}';
-  if (value.startsWith('Tax rate: ')) return 'نسبة الضريبة: ${value.substring(10)}';
-  if (value.startsWith('Sale saved, but receipt could not be opened: ')) return 'تم حفظ البيع، لكن تعذّر فتح الإيصال: ${value.substring(45)}';
-  if (value.startsWith('Could not complete sale: ')) return 'تعذّر إتمام عملية البيع: ${value.substring(24)}';
-  if (value.startsWith('Could not save product: ')) return 'تعذّر حفظ المنتج: ${value.substring(23)}';
-  if (value.startsWith('Could not load inventory: ')) return 'تعذّر تحميل المخزون: ${value.substring(25)}';
-  if (value.startsWith('Delete ') && value.endsWith('?')) return 'حذف ' + value.substring(7, value.length - 1) + '؟';
-  if (value.startsWith('Delete "') && value.endsWith(' from inventory?')) return 'هل تريد حذف المنتج ' + value.substring(8, value.length - 16) + ' من المخزون؟';
-  if (value.startsWith('Operation failed: ')) return 'فشلت العملية: ${value.substring(18)}';
-  if (value.startsWith('Error: ')) return 'خطأ: ${value.substring(7)}';
-  if (value.startsWith('Stock: ') && value.contains(' |  In cart: ')) return value.replaceFirst('Stock: ', 'المخزون: ').replaceFirst(' |  In cart: ', ' | في السلة: ');
-  if (value.startsWith('Print / View')) return 'طباعة / عرض PDF';
-  if (value == 'Cart is empty') return 'السلة فارغة';
-  if (value == 'No products yet. Add your first product.') return 'لا توجد منتجات. أضف أول منتج.';
-  if (value == 'No matching products') return 'لا توجد منتجات مطابقة';
   return value;
 }
