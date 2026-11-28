@@ -258,7 +258,7 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
               const SizedBox(height: 16),
               Text(context.tr('Category'), style: TextStyle(fontWeight: FontWeight.w600)),
               const SizedBox(height: 6),
-              TextFormField(controller: _categoryController, decoration: const InputDecoration(hintText: context.tr('e.g. Grocery'))),
+              TextFormField(controller: _categoryController, decoration: InputDecoration(hintText: context.tr('e.g. Grocery'))),
               const SizedBox(height: 16),
               // ── Price & Quantity ──────────────────────
               Row(
