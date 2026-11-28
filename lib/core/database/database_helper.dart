@@ -10,12 +10,35 @@ class DatabaseHelper {
   static Database? _database;
   DatabaseHelper._init();
   Future<Database> get database async { if (_database != null) return _database!; _database = await _initDB('pos_app.db'); return _database!; }
-  Future<Database> _initDB(String fileName) async { final p = await getDatabasesPath(); return openDatabase(join(p, fileName), version: 2, onCreate: _createDB, onUpgrade: _upgradeDB); }
+  Future<Database> _initDB(String fileName) async { final p = await getDatabasesPath(); return openDatabase(join(p, fileName), version: 3, onCreate: _createDB, onUpgrade: _upgradeDB); }
   Future<void> _createDB(Database db, int version) async {
     await db.execute('CREATE TABLE products (id INTEGER PRIMARY KEY AUTOINCREMENT, barcode TEXT NOT NULL UNIQUE, name TEXT NOT NULL, price REAL NOT NULL, cost_price REAL NOT NULL DEFAULT 0, category TEXT NOT NULL DEFAULT \'General\', quantity INTEGER NOT NULL DEFAULT 0)');
     await db.execute('CREATE TABLE bills (id INTEGER PRIMARY KEY AUTOINCREMENT, bill_number TEXT NOT NULL, items TEXT NOT NULL, subtotal REAL NOT NULL DEFAULT 0, discount_amount REAL NOT NULL DEFAULT 0, tax_amount REAL NOT NULL DEFAULT 0, total_amount REAL NOT NULL, payment_method TEXT NOT NULL DEFAULT \'Cash\', created_at TEXT NOT NULL)');
+    await db.execute('CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
+    await db.insert('settings', {'key': 'receipt_paper_size', 'value': '80'});
   }
-  Future<void> _upgradeDB(Database db, int oldVersion, int newVersion) async { if (oldVersion < 2) { await db.execute('ALTER TABLE products ADD COLUMN cost_price REAL NOT NULL DEFAULT 0'); await db.execute("ALTER TABLE products ADD COLUMN category TEXT NOT NULL DEFAULT 'General'"); await db.execute('ALTER TABLE bills ADD COLUMN subtotal REAL NOT NULL DEFAULT 0'); await db.execute('ALTER TABLE bills ADD COLUMN discount_amount REAL NOT NULL DEFAULT 0'); await db.execute('ALTER TABLE bills ADD COLUMN tax_amount REAL NOT NULL DEFAULT 0'); await db.execute("ALTER TABLE bills ADD COLUMN payment_method TEXT NOT NULL DEFAULT 'Cash'"); await db.execute('UPDATE bills SET subtotal = total_amount WHERE subtotal = 0'); } }
+  Future<void> _upgradeDB(Database db, int oldVersion, int newVersion) async {
+    if (oldVersion < 2) {
+      await db.execute('ALTER TABLE products ADD COLUMN cost_price REAL NOT NULL DEFAULT 0');
+      await db.execute("ALTER TABLE products ADD COLUMN category TEXT NOT NULL DEFAULT 'General'");
+      await db.execute('ALTER TABLE bills ADD COLUMN subtotal REAL NOT NULL DEFAULT 0');
+      await db.execute('ALTER TABLE bills ADD COLUMN discount_amount REAL NOT NULL DEFAULT 0');
+      await db.execute('ALTER TABLE bills ADD COLUMN tax_amount REAL NOT NULL DEFAULT 0');
+      await db.execute("ALTER TABLE bills ADD COLUMN payment_method TEXT NOT NULL DEFAULT 'Cash'");
+      await db.execute('UPDATE bills SET subtotal = total_amount WHERE subtotal = 0');
+    }
+    if (oldVersion < 3) {
+      await db.execute('CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
+      await db.insert('settings', {'key': 'receipt_paper_size', 'value': '80'});
+    }
+  }
+  Future<String> getSetting(String key, {String defaultValue = ''}) async {
+    final rows = await (await database).query('settings', columns: ['value'], where: 'key = ?', whereArgs: [key], limit: 1);
+    return rows.isEmpty ? defaultValue : rows.first['value'] as String;
+  }
+  Future<void> setSetting(String key, String value) async {
+    await (await database).insert('settings', {'key': key, 'value': value}, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
   Future<int> insertProduct(Product p) async => (await database).insert('products', p.toMap(), conflictAlgorithm: ConflictAlgorithm.abort);
   Future<List<Product>> getAllProducts() async => (await (await database).query('products', orderBy: 'name COLLATE NOCASE ASC')).map(Product.fromMap).toList();
   Future<Product?> getProductByBarcode(String barcode) async { final rows = await (await database).query('products', where: 'barcode = ?', whereArgs: [barcode], limit: 1); return rows.isEmpty ? null : Product.fromMap(rows.first); }
