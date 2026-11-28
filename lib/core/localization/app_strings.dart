@@ -79,6 +79,7 @@ const Map<String, String> _arabic = {
   "Enter a valid price": "أدخل سعراً صحيحاً",
   "Enter a valid quantity": "أدخل كمية صحيحة",
   "Required": "هذا الحقل مطلوب",
+  "Camera error. Check permissions.": "حدث خطأ في الكاميرا. تحقق من الأذونات.",
   "EN": "EN",
   "No products yet. Add your first product.": "لا توجد منتجات حتى الآن. أضف أول منتج.",
   "No matching products": "لا توجد منتجات مطابقة",
