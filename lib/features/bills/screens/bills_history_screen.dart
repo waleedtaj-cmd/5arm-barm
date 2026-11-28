@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../providers/bills_provider.dart';
 import '../../../models/bill.dart';
 import '../../../core/config/app_config.dart';
+import '../../../core/providers/app_providers.dart';
 import '../../../shared/services/pdf_service.dart';
 
 class BillsHistoryScreen extends ConsumerWidget {
@@ -77,7 +78,7 @@ class _BillCard extends ConsumerWidget {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
-        onTap: () => _showBillDetail(context, bill),
+        onTap: () => _showBillDetail(context, bill, ref),
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Row(
@@ -130,7 +131,7 @@ class _BillCard extends ConsumerWidget {
                   Row(
                     children: [
                       GestureDetector(
-                        onTap: () => PdfService.generateAndOpenBill(bill),
+                        onTap: () => PdfService.generateAndOpenBill(bill, paperSize: ref.read(receiptPaperSizeProvider), languageCode: ref.read(localeProvider).languageCode),
                         child: const Icon(Icons.picture_as_pdf,
                             color: Color(0xFF2563EB), size: 22),
                       ),
@@ -147,11 +148,11 @@ class _BillCard extends ConsumerWidget {
                                 TextButton(
                                     onPressed: () =>
                                         Navigator.pop(context, false),
-                                    child: const Text('Cancel')),
+                                    child: Text(context.tr('Cancel'))),
                                 TextButton(
                                     onPressed: () =>
                                         Navigator.pop(context, true),
-                                    child: const Text('Delete',
+                                    child: Text(context.tr('Delete'),
                                         style:
                                             TextStyle(color: Colors.red))),
                               ],
@@ -177,7 +178,7 @@ class _BillCard extends ConsumerWidget {
     );
   }
 
-  void _showBillDetail(BuildContext context, Bill bill) {
+  void _showBillDetail(BuildContext context, Bill bill, WidgetRef ref) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -246,7 +247,7 @@ class _BillCard extends ConsumerWidget {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text('TOTAL',
+                        const Text(context.tr('Total').toUpperCase(),
                             style: TextStyle(
                                 fontWeight: FontWeight.bold,
                                 fontSize: 16)),
@@ -272,7 +273,7 @@ class _BillCard extends ConsumerWidget {
                         onPressed: () =>
                             PdfService.generateAndOpenBill(bill),
                         icon: const Icon(Icons.print),
-                        label: const Text('Print / View PDF'),
+                        label: Text(context.tr('Print / View PDF')),
                       ),
                     ),
                   ],
