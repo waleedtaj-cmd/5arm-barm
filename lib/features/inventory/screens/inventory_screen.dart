@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../../core/localization/app_strings.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/inventory_provider.dart';
 import '../../../models/product.dart';
@@ -14,7 +15,7 @@ class InventoryScreen extends ConsumerWidget {
     final search = ref.watch(inventorySearchProvider).trim().toLowerCase();
     final filter = ref.watch(inventoryStockFilterProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Inventory')),
+      appBar: AppBar(title: Text(tr(context, 'Inventory'))),
       body: Column(children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
@@ -22,7 +23,7 @@ class InventoryScreen extends ConsumerWidget {
             onChanged: (value) => ref.read(inventorySearchProvider.notifier).state = value,
             decoration: const InputDecoration(
               prefixIcon: Icon(Icons.search),
-              hintText: 'Search by name, barcode or category',
+              hintText: tr(context, 'Search by name, barcode or category'),
               border: OutlineInputBorder(),
             ),
           ),
@@ -38,7 +39,7 @@ class InventoryScreen extends ConsumerWidget {
         ),
         Expanded(child: inventory.when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, _) => Center(child: Text('Could not load inventory: $e')),
+          error: (e, _) => Center(child: Text(tr(context, 'Could not load inventory: $e'))),
           data: (products) {
             final visible = products.where((p) {
               final matchesText = search.isEmpty ||
@@ -65,7 +66,7 @@ class InventoryScreen extends ConsumerWidget {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AddProductScreen())),
         icon: const Icon(Icons.add),
-        label: const Text('Add product'),
+        label: Text(tr(context, 'Add product')),
       ),
     );
   }
@@ -93,7 +94,7 @@ class _ProductCard extends ConsumerWidget {
     return Card(child: ListTile(
       leading: CircleAvatar(backgroundColor: color.withValues(alpha: .12), child: Icon(Icons.inventory_2, color: color)),
       title: Text(product.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Text('${product.category} • ${product.barcode}\n${AppConfig.formatMoney(product.price)}  |  Stock: ${product.quantity}', maxLines: 2, overflow: TextOverflow.ellipsis),
+      subtitle: Text(tr(context, '${product.category} • ${product.barcode}\n${AppConfig.formatMoney(product.price)}  |  Stock: ${product.quantity}'), maxLines: 2, overflow: TextOverflow.ellipsis),
       isThreeLine: true,
       trailing: PopupMenuButton<String>(
         onSelected: (value) async {
@@ -101,19 +102,19 @@ class _ProductCard extends ConsumerWidget {
             await Navigator.push(context, MaterialPageRoute(builder: (_) => AddProductScreen(existingProduct: product)));
           } else if (value == 'delete' && product.id != null) {
             final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
-              title: const Text('Delete product?'),
-              content: Text('Delete "${product.name}" from inventory?'),
+              title: Text(tr(context, 'Delete product?')),
+              content: Text(tr(context, 'Delete "${product.name}" from inventory?')),
               actions: [
-                TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-                FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete')),
+                TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr(context, 'Cancel'))),
+                FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr(context, 'Delete'))),
               ],
             ));
             if (ok == true) await ref.read(inventoryProvider.notifier).deleteProduct(product.id!);
           }
         },
         itemBuilder: (_) => const [
-          PopupMenuItem(value: 'edit', child: Text('Edit')),
-          PopupMenuItem(value: 'delete', child: Text('Delete')),
+          PopupMenuItem(value: 'edit', child: Text(tr(context, 'Edit'))),
+          PopupMenuItem(value: 'delete', child: Text(tr(context, 'Delete'))),
         ],
       ),
     ));
