@@ -15,7 +15,7 @@ class InventoryScreen extends ConsumerWidget {
     final search = ref.watch(inventorySearchProvider).trim().toLowerCase();
     final filter = ref.watch(inventoryStockFilterProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Inventory')),
+      appBar: AppBar(title: Text(context.tr('Inventory'))),
       body: Column(children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
@@ -23,7 +23,7 @@ class InventoryScreen extends ConsumerWidget {
             onChanged: (value) => ref.read(inventorySearchProvider.notifier).state = value,
             decoration: const InputDecoration(
               prefixIcon: Icon(Icons.search),
-              hintText: 'Search by name, barcode or category',
+              hintText: context.tr('Search by name, barcode or category'),
               border: OutlineInputBorder(),
             ),
           ),
@@ -32,9 +32,9 @@ class InventoryScreen extends ConsumerWidget {
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Row(children: [
-            _FilterChip(label: 'All items', value: 'all', selected: filter, onSelected: (v) => ref.read(inventoryStockFilterProvider.notifier).state = v),
-            _FilterChip(label: 'Low stock', value: 'low', selected: filter, onSelected: (v) => ref.read(inventoryStockFilterProvider.notifier).state = v),
-            _FilterChip(label: 'Out of stock', value: 'out', selected: filter, onSelected: (v) => ref.read(inventoryStockFilterProvider.notifier).state = v),
+            _FilterChip(label: context.tr('All items'), value: 'all', selected: filter, onSelected: (v) => ref.read(inventoryStockFilterProvider.notifier).state = v),
+            _FilterChip(label: context.tr('Low stock'), value: 'low', selected: filter, onSelected: (v) => ref.read(inventoryStockFilterProvider.notifier).state = v),
+            _FilterChip(label: context.tr('Out of stock'), value: 'out', selected: filter, onSelected: (v) => ref.read(inventoryStockFilterProvider.notifier).state = v),
           ]),
         ),
         Expanded(child: inventory.when(
@@ -52,7 +52,7 @@ class InventoryScreen extends ConsumerWidget {
               return matchesText && matchesStock;
             }).toList();
             if (visible.isEmpty) {
-              return Center(child: Text(products.isEmpty ? 'No products yet. Add your first product.' : 'No matching products'));
+              return Center(child: Text(context.tr(products.isEmpty ? 'No products yet. Add your first product.' : 'No matching products')));
             }
             return ListView.separated(
               padding: const EdgeInsets.all(16),
@@ -103,17 +103,17 @@ class _ProductCard extends ConsumerWidget {
           } else if (value == 'delete' && product.id != null) {
             final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
               title: Text(context.tr('Delete product?')),
-              content: Text('Delete "${product.name}" from inventory?'),
+              content: Text('${context.tr('Delete')} "${product.name}" ${context.tr('from inventory')}?'),
               actions: [
-                TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+                TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(context.tr('Cancel'))),
                 FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(context.tr('Delete'))),
               ],
             ));
             if (ok == true) await ref.read(inventoryProvider.notifier).deleteProduct(product.id!);
           }
         },
-        itemBuilder: (_) => const [
-          PopupMenuItem(value: 'edit', child: Text('Edit')),
+        itemBuilder: (_) => [
+          PopupMenuItem(value: 'edit', child: Text(context.tr('Edit'))),
           PopupMenuItem(value: 'delete', child: Text(context.tr('Delete'))),
         ],
       ),
