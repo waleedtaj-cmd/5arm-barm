@@ -21,6 +21,6 @@ jobs:
       - name: Test
         run: |
           set -o pipefail
-          flutter test --machine | python3 -u .github/scripts/report_flutter_tests.py
+          flutter test --machine 2>&1 | python3 -u .github/scripts/report_flutter_tests.py
       - name: Build Android debug APK
         run: flutter build apk --debug
