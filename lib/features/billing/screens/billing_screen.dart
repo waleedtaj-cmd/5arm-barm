@@ -62,7 +62,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
         final added = await ref.read(cartProvider.notifier).addItem(product);
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text(added ? '${product.name} added to cart' : '${product.name} — maximum stock reached'),
+            content: Text(tr(context, added ? '${product.name} added to cart' : '${product.name} — maximum stock reached')),
             backgroundColor: added ? Colors.green : Colors.orange,
             duration: const Duration(seconds: 1),
           ));
@@ -92,17 +92,17 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
           content: Column(mainAxisSize: MainAxisSize.min, children: [
             Text(tr(context, 'Subtotal: ${subtotal.toStringAsFixed(2)}')),
             const SizedBox(height: 12),
-            TextField(controller: discountController, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: tr(context, 'Discount amount'))),
+            TextField(controller: discountController, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: tr(context, 'Discount amount'))),
             DropdownButtonFormField<String>(
               initialValue: discountType,
-              decoration: const InputDecoration(labelText: tr(context, 'Discount type')),
+              decoration: InputDecoration(labelText: tr(context, 'Discount type')),
               items: const [DropdownMenuItem(value: 'fixed', child: Text(tr(context, 'Fixed amount'))), DropdownMenuItem(value: 'percent', child: Text(tr(context, 'Percentage')))],
               onChanged: (v) => setDialogState(() => discountType = v ?? 'fixed'),
             ),
             DropdownButtonFormField<String>(
               initialValue: paymentMethod,
-              decoration: const InputDecoration(labelText: tr(context, 'Payment method')),
-              items: const ['Cash', 'Card', 'Bank transfer', 'Wallet'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
+              decoration: InputDecoration(labelText: tr(context, 'Payment method')),
+              items: ['Cash', 'Card', 'Bank transfer', 'Wallet'].map((v) => DropdownMenuItem(value: v, child: Text(tr(context, v)))).toList(),
               onChanged: (v) => setDialogState(() => paymentMethod = v ?? 'Cash'),
             ),
             const SizedBox(height: 8),
@@ -148,7 +148,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
       }
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text(tr(context, 'Sale completed successfully')), backgroundColor: Colors.green),
+          SnackBar(content: Text(tr(context, 'Sale completed successfully')), backgroundColor: Colors.green),
         );
       }
       try {
