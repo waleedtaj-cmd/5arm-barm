@@ -19,6 +19,8 @@ jobs:
       - name: Analyze
         run: flutter analyze
       - name: Test
-        run: flutter test
+        run: |
+          set -o pipefail
+          flutter test --machine | python3 -u .github/scripts/report_flutter_tests.py
       - name: Build Android debug APK
         run: flutter build apk --debug
