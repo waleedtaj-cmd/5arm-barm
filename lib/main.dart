@@ -6,6 +6,7 @@ import 'features/settings/screens/settings_screen.dart';
 import 'core/providers/app_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'features/inventory/screens/inventory_screen.dart';
+import 'features/inventory/providers/inventory_provider.dart';
 import 'features/billing/screens/billing_screen.dart';
 import 'features/bills/screens/bills_history_screen.dart';
 
@@ -97,8 +98,8 @@ class DashboardScreen extends ConsumerWidget {
               _MetricCard(title: "Today's sales", value: AppConfig.formatMoney(m['sales'] as num), icon: Icons.payments_outlined),
               _MetricCard(title: 'Bills today', value: m['bills'].toString(), icon: Icons.receipt_long),
               _MetricCard(title: 'Estimated profit', value: AppConfig.formatMoney(m['profit'] as num), icon: Icons.trending_up),
-              _MetricCard(title: 'Low stock', value: m['lowStock'].toString(), icon: Icons.warning_amber, onTap: () => ref.read(navIndexProvider.notifier).state = 1),
-              _MetricCard(title: 'Out of stock', value: m['outOfStock'].toString(), icon: Icons.inventory_2_outlined, onTap: () => ref.read(navIndexProvider.notifier).state = 1),
+              _MetricCard(title: 'Low stock', value: m['lowStock'].toString(), icon: Icons.warning_amber, onTap: () { ref.read(inventoryStockFilterProvider.notifier).state = 'low'; ref.read(navIndexProvider.notifier).state = 1; }),
+              _MetricCard(title: 'Out of stock', value: m['outOfStock'].toString(), icon: Icons.inventory_2_outlined, onTap: () { ref.read(inventoryStockFilterProvider.notifier).state = 'out'; ref.read(navIndexProvider.notifier).state = 1; }),
             ]),
           ),
           const SizedBox(height: 24),
