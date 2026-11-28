@@ -6,7 +6,6 @@ import '../../bills/providers/bills_provider.dart';
 import '../../inventory/providers/inventory_provider.dart';
 import '../../../core/database/database_helper.dart';
 import '../../../core/config/app_config.dart';
-import '../../../core/providers/app_providers.dart';
 import '../../../models/bill.dart';
 import '../../../shared/services/pdf_service.dart';
 import 'package:uuid/uuid.dart';
@@ -148,7 +147,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
         );
       }
  try {
-        await PdfService.generateAndOpenBill(bill, paperSize: ref.read(receiptPaperSizeProvider));
+        await PdfService.generateAndOpenBill(bill);
       } catch (printError) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
