@@ -99,7 +99,7 @@ class DashboardScreen extends ConsumerWidget {
             loading: () => const LinearProgressIndicator(),
             error: (e, _) => Text(tr(context, 'Unable to load analytics: $e')),
             data: (m) => Wrap(spacing: 10, runSpacing: 10, children: [
-              _MetricCard(title: "Today's sales", value: AppConfig.formatMoney(m['sales'] as num), icon: Icons.payments_outlined),
+              _MetricCard(title: tr(context, "Today's sales"), value: AppConfig.formatMoney(m['sales'] as num), icon: Icons.payments_outlined),
               _MetricCard(title: tr(context, 'Bills today'), value: m['bills'].toString(), icon: Icons.receipt_long),
               _MetricCard(title: tr(context, 'Estimated profit'), value: AppConfig.formatMoney(m['profit'] as num), icon: Icons.trending_up),
               _MetricCard(title: tr(context, 'Low stock'), value: m['lowStock'].toString(), icon: Icons.warning_amber, onTap: () { ref.read(inventoryStockFilterProvider.notifier).state = 'low'; ref.read(navIndexProvider.notifier).state = 1; }),
