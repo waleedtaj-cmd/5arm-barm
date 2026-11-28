@@ -21,7 +21,7 @@ class InventoryScreen extends ConsumerWidget {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
           child: TextField(
             onChanged: (value) => ref.read(inventorySearchProvider.notifier).state = value,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               prefixIcon: Icon(Icons.search),
               hintText: context.tr('Search by name, barcode or category'),
               border: OutlineInputBorder(),
@@ -39,7 +39,7 @@ class InventoryScreen extends ConsumerWidget {
         ),
         Expanded(child: inventory.when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, _) => Center(child: Text('Could not load inventory: $e')),
+          error: (e, _) => Center(child: Text(context.tr('Could not load inventory: $e'))),
           data: (products) {
             final visible = products.where((p) {
               final matchesText = search.isEmpty ||
@@ -94,7 +94,7 @@ class _ProductCard extends ConsumerWidget {
     return Card(child: ListTile(
       leading: CircleAvatar(backgroundColor: color.withValues(alpha: .12), child: Icon(Icons.inventory_2, color: color)),
       title: Text(product.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Text('${product.category} • ${product.barcode}\n${AppConfig.formatMoney(product.price)}  |  Stock: ${product.quantity}', maxLines: 2, overflow: TextOverflow.ellipsis),
+      subtitle: Text(context.tr('${product.category} • ${product.barcode}\n${AppConfig.formatMoney(product.price)}  |  Stock: ${product.quantity}'), maxLines: 2, overflow: TextOverflow.ellipsis),
       isThreeLine: true,
       trailing: PopupMenuButton<String>(
         onSelected: (value) async {
@@ -103,7 +103,7 @@ class _ProductCard extends ConsumerWidget {
           } else if (value == 'delete' && product.id != null) {
             final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
               title: Text(context.tr('Delete product?')),
-              content: Text('${context.tr('Delete')} "${product.name}" ${context.tr('from inventory')}?'),
+              content: Text(context.tr('${context.tr(')Delete')} "${product.name}" ${context.tr('from inventory')}?'),
               actions: [
                 TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(context.tr('Cancel'))),
                 FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(context.tr('Delete'))),
