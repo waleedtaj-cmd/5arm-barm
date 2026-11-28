@@ -27,7 +27,7 @@ class BillsHistoryScreen extends ConsumerWidget {
       ),
       body: billsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text(context.tr('Error: $e'))),
+        error: (e, _) => Center(child: Text('${context.tr('Error')}: $e')),
         data: (bills) {
           if (bills.isEmpty) {
             return const Center(
@@ -109,7 +109,7 @@ class _BillCard extends ConsumerWidget {
                         style: const TextStyle(
                             color: Colors.grey, fontSize: 12)),
                     const SizedBox(height: 2),
-                    Text('$itemCount item${itemCount > 1 ? 's' : ''}',
+                    Text('$itemCount ${context.tr(itemCount == 1 ? 'item' : 'items')}',
                         style: const TextStyle(
                             color: Colors.grey, fontSize: 12)),
                   ],
@@ -142,7 +142,7 @@ class _BillCard extends ConsumerWidget {
                             context: context,
                             builder: (_) => AlertDialog(
                               title: Text(context.tr('Delete Bill')),
-                              content: Text(context.tr('Delete ${bill.billNumber}?')),
+                              content: Text('${context.tr('Delete')} ${bill.billNumber}?'),
                               actions: [
                                 TextButton(
                                     onPressed: () =>
