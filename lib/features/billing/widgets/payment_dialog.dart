@@ -37,20 +37,32 @@ class _PaymentDialogState extends State<PaymentDialog> {
     super.dispose();
   }
 
+  PaymentOptions? _currentOptions() {
+    final entered = double.tryParse(normalizeNumber(_discount.text));
+    if (entered == null ||
+        !entered.isFinite ||
+        entered < 0 ||
+        entered > (_type == 'percent' ? 100 : widget.subtotal)) {
+      return null;
+    }
+    final discount = _type == 'percent'
+        ? widget.subtotal * entered / 100
+        : entered;
+    final tax = (widget.subtotal - discount) * AppConfig.taxPercent / 100;
+    return PaymentOptions(
+      discount,
+      tax,
+      widget.subtotal - discount + tax,
+      _method,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final entered = double.tryParse(normalizeNumber(_discount.text));
-    final valid =
-        entered != null &&
-        entered.isFinite &&
-        entered >= 0 &&
-        entered <= (_type == 'percent' ? 100 : widget.subtotal);
-    final value = entered ?? 0;
-    final discount = valid
-        ? (_type == 'percent' ? widget.subtotal * value / 100 : value)
-        : 0.0;
-    final tax = (widget.subtotal - discount) * AppConfig.taxPercent / 100;
-    final total = widget.subtotal - discount + tax;
+    final options = _currentOptions();
+    final valid = options != null;
+    final tax = options?.tax ?? widget.subtotal * AppConfig.taxPercent / 100;
+    final total = options?.total ?? widget.subtotal + tax;
     return AlertDialog(
       title: Text(context.tr('paymentTitle')),
       content: SizedBox(
@@ -128,12 +140,12 @@ class _PaymentDialogState extends State<PaymentDialog> {
         ),
         FilledButton(
           onPressed: () {
+            // Read the live controller again: input can change after the last
+            // rendered frame but before a fast confirmation tap.
+            final current = _currentOptions();
             setState(() => _submitted = true);
-            if (valid) {
-              Navigator.pop(
-                context,
-                PaymentOptions(discount, tax, total, _method),
-              );
+            if (current != null) {
+              Navigator.pop(context, current);
             }
           },
           child: Text(context.tr('confirm')),
