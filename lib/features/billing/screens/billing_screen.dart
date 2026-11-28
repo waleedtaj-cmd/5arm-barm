@@ -46,61 +46,28 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
 
   Future<void> _onBarcodeDetected(BarcodeCapture capture) async {
     final barcode = capture.barcodes.firstOrNull?.rawValue;
-    if (barcode == null || barcode == _lastScanned || _isProcessing) return;
-
-    setState(() {
-      _isProcessing = true;
-      _lastScanned = barcode;
-    });
-
-    final product = await ref
-        .read(inventoryProvider.notifier)
-        .getByBarcode(barcode);
-
-    if (!mounted) return;
-
-    if (product == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Product not found for barcode: $barcode'),
-          backgroundColor: Colors.red,
-        ),
-      );
-    } else if (product.quantity <= 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('${product.name} is out of stock!'),
-          backgroundColor: Colors.orange,
-        ),
-      );
-    } else {
-      // addItem now returns false if stock limit reached
-      final added = await ref.read(cartProvider.notifier).addItem(product);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          added
-              ? SnackBar(
-                  content: Text('${product.name} added to cart'),
-                  backgroundColor: Colors.green,
-                  duration: const Duration(seconds: 1),
-                )
-              : SnackBar(
-                  content: Text(
-                    '${product.name} — max stock reached (${product.quantity})',
-                  ),
-                  backgroundColor: Colors.orange,
-                  duration: const Duration(seconds: 2),
-                ),
-        );
+    if (barcode == null || barcode.isEmpty || barcode == _lastScanned || _isProcessing) return;
+    setState(() { _isProcessing = true; _lastScanned = barcode; });
+    try {
+      final product = await ref.read(inventoryProvider.notifier).getByBarcode(barcode);
+      if (!mounted) return;
+      if (product == null) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Product not found for barcode: ' + barcode), backgroundColor: Colors.red));
+      } else if (product.quantity <= 0) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(product.name + ' is out of stock'), backgroundColor: Colors.orange));
+      } else {
+        final added = await ref.read(cartProvider.notifier).addItem(product);
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(added ? product.name + ' added to cart' : product.name + ' — maximum stock reached'),
+          backgroundColor: added ? Colors.green : Colors.orange,
+          duration: const Duration(seconds: 1),
+        ));
       }
-    }
-
-    await Future.delayed(const Duration(seconds: 2));
-    if (mounted) {
-      setState(() {
-        _isProcessing = false;
-        _lastScanned = null;
-      });
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Barcode lookup failed: $error'), backgroundColor: Colors.red));
+    } finally {
+      await Future.delayed(const Duration(milliseconds: 500));
+      if (mounted) setState(() { _isProcessing = false; _lastScanned = null; });
     }
   }
 
