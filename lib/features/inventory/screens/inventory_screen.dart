@@ -52,7 +52,7 @@ class InventoryScreen extends ConsumerWidget {
               return matchesText && matchesStock;
             }).toList();
             if (visible.isEmpty) {
-              return Center(child: Text(products.isEmpty ? 'No products yet. Add your first product.' : 'No matching products'));
+              return Center(child: Text(products.isEmpty ? tr(context, 'No products yet. Add your first product.') : tr(context, 'No matching products')));
             }
             return ListView.separated(
               padding: const EdgeInsets.all(16),
