@@ -275,7 +275,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                             ),
                           ),
                           if (_isProcessing)
-                            const Center(
+                            Center(
                               child: CircularProgressIndicator(
                                 color: Colors.white,
                               ),
