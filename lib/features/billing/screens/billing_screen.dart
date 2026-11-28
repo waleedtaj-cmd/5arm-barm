@@ -5,6 +5,7 @@ import '../providers/billing_provider.dart';
 import '../../bills/providers/bills_provider.dart';
 import '../../inventory/providers/inventory_provider.dart';
 import '../../../core/database/database_helper.dart';
+import '../../../core/config/app_config.dart';
 import '../../../models/bill.dart';
 import '../../../shared/services/pdf_service.dart';
 import 'package:uuid/uuid.dart';
@@ -109,7 +110,48 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
     setState(() => _isProcessing = true);
     try {
       final subtotal = items.fold<double>(0, (sum, item) => sum + item.subtotal);
-      final billNumber = 'BILL-${const Uuid().v4().substring(0, 8).toUpperCase()}';
+      final discountController = TextEditingController(text: '0');
+      var discountType = 'fixed';
+      var paymentMethod = 'Cash';
+      final options = await showDialog<Map<String, dynamic>>(
+        context: context,
+        builder: (dialogContext) => StatefulBuilder(builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Complete payment'),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text('Subtotal: ' + subtotal.toStringAsFixed(2)),
+            const SizedBox(height: 12),
+            TextField(controller: discountController, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Discount amount')),
+            DropdownButtonFormField<String>(
+              value: discountType,
+              decoration: const InputDecoration(labelText: 'Discount type'),
+              items: const [DropdownMenuItem(value: 'fixed', child: Text('Fixed amount')), DropdownMenuItem(value: 'percent', child: Text('Percentage'))],
+              onChanged: (v) => setDialogState(() => discountType = v ?? 'fixed'),
+            ),
+            DropdownButtonFormField<String>(
+              value: paymentMethod,
+              decoration: const InputDecoration(labelText: 'Payment method'),
+              items: const ['Cash', 'Card', 'Bank transfer', 'Wallet'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
+              onChanged: (v) => setDialogState(() => paymentMethod = v ?? 'Cash'),
+            ),
+            const SizedBox(height: 8),
+            Text('Tax rate: ' + AppConfig.taxPercent.toStringAsFixed(2) + '%'),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+            FilledButton(onPressed: () {
+              final entered = double.tryParse(discountController.text.trim()) ?? 0;
+              if (entered < 0 || (discountType == 'percent' && entered > 100)) return;
+              final discount = (discountType == 'percent' ? subtotal * entered / 100 : entered).clamp(0, subtotal).toDouble();
+              final taxable = subtotal - discount;
+              final tax = taxable * AppConfig.taxPercent / 100;
+              Navigator.pop(dialogContext, {'discount': discount, 'tax': tax, 'total': taxable + tax, 'payment': paymentMethod});
+            }, child: const Text('Confirm')),
+          ],
+        )),
+      );
+      discountController.dispose();
+      if (options == null) return;
+      final billNumber = 'BILL-' + const Uuid().v4().substring(0, 8).toUpperCase();
       final bill = Bill(
         billNumber: billNumber,
         items: items.map((item) => BillItem(
@@ -117,7 +159,10 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
           costPrice: item.costPrice, quantity: item.quantity,
         )).toList(),
         subtotal: subtotal,
-        totalAmount: subtotal,
+        discountAmount: options['discount'] as double,
+        taxAmount: options['tax'] as double,
+        totalAmount: options['total'] as double,
+        paymentMethod: options['payment'] as String,
         createdAt: DateTime.now(),
       );
       await DatabaseHelper.instance.completeSale(bill);
@@ -125,7 +170,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
       ref.invalidate(billsProvider);
       ref.read(cartProvider.notifier).clearCart();
       if (_isScanning) {
-        await _scannerController?.dispose();
+        _scannerController?.dispose();
         _scannerController = null;
         if (mounted) setState(() => _isScanning = false);
       }
