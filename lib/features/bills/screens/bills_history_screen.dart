@@ -4,7 +4,6 @@ import 'package:intl/intl.dart';
 import '../providers/bills_provider.dart';
 import '../../../models/bill.dart';
 import '../../../core/config/app_config.dart';
-import '../../../core/providers/app_providers.dart';
 import '../../../shared/services/pdf_service.dart';
 
 class BillsHistoryScreen extends ConsumerWidget {
@@ -130,7 +129,7 @@ class _BillCard extends ConsumerWidget {
                   Row(
                     children: [
                       GestureDetector(
-                        onTap: () => PdfService.generateAndOpenBill(bill, paperSize: ref.read(receiptPaperSizeProvider)),
+                        onTap: () => PdfService.generateAndOpenBill(bill),
                         child: const Icon(Icons.picture_as_pdf,
                             color: Color(0xFF2563EB), size: 22),
                       ),
