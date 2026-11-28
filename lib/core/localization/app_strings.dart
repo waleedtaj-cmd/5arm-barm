@@ -98,7 +98,7 @@ String tr(BuildContext context, String value) {
   if (value.startsWith('Could not complete sale: ')) return 'تعذّر إتمام عملية البيع: ' + value.substring(24);
   if (value.startsWith('Could not save product: ')) return 'تعذّر حفظ المنتج: ' + value.substring(23);
   if (value.startsWith('Could not load inventory: ')) return 'تعذّر تحميل المخزون: ' + value.substring(25);
-  if (value.startsWith('Delete ') && value.endsWith('?')) return 'حذف ' + value.substring(7, value.length - 1) + '؟';
+  if (value.startsWith('Delete ') && !value.startsWith('Delete \"') && value.endsWith('?')) return 'حذف ' + value.substring(7, value.length - 1) + '؟';
   if (value.startsWith('Delete "') && value.endsWith(' from inventory?')) return 'هل تريد حذف المنتج ' + value.substring(8, value.length - 16) + ' من المخزون؟';
   if (value == 'Demo products will be added to your current inventory.') return 'ستتم إضافة منتجات تجريبية إلى مخزونك الحالي.';
   if (value == 'All products and bills will be permanently deleted. Export a backup first.') return 'سيتم حذف كل المنتجات والفواتير نهائياً. صدّر نسخة احتياطية أولاً.';
