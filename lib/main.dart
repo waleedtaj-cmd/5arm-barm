@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'core/l10n/app_strings.dart';
 import 'core/config/app_config.dart';
 import 'features/dashboard/providers/dashboard_provider.dart';
 import 'features/settings/screens/settings_screen.dart';
