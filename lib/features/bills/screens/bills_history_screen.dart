@@ -27,7 +27,7 @@ class BillsHistoryScreen extends ConsumerWidget {
       ),
       body: billsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Error: $e')),
+        error: (e, _) => Center(child: Text(context.tr('Error: $e'))),
         data: (bills) {
           if (bills.isEmpty) {
             return const Center(
@@ -37,10 +37,10 @@ class BillsHistoryScreen extends ConsumerWidget {
                   Icon(Icons.receipt_long_outlined,
                       size: 64, color: Colors.grey),
                   SizedBox(height: 12),
-                  Text('No bills yet',
+                  Text(context.tr('No bills yet'),
                       style: TextStyle(color: Colors.grey, fontSize: 16)),
                   SizedBox(height: 4),
-                  Text('Bills will appear here after checkout',
+                  Text(context.tr('Bills will appear here after checkout'),
                       style: TextStyle(color: Colors.grey)),
                 ],
               ),
@@ -109,7 +109,7 @@ class _BillCard extends ConsumerWidget {
                         style: const TextStyle(
                             color: Colors.grey, fontSize: 12)),
                     const SizedBox(height: 2),
-                    Text('$itemCount item${itemCount > 1 ? 's' : ''}',
+                    Text(context.tr('$itemCount item${itemCount > 1 ? ')s' : ''}',
                         style: const TextStyle(
                             color: Colors.grey, fontSize: 12)),
                   ],
@@ -142,8 +142,7 @@ class _BillCard extends ConsumerWidget {
                             context: context,
                             builder: (_) => AlertDialog(
                               title: Text(context.tr('Delete Bill')),
-                              content: Text(
-                                  'Delete ${bill.billNumber}?'),
+                              content: Text(context.tr('Delete ${bill.billNumber}?')),
                               actions: [
                                 TextButton(
                                     onPressed: () =>
@@ -231,7 +230,7 @@ class _BillCard extends ConsumerWidget {
                                   child: Text(item.name,
                                       style: const TextStyle(
                                           fontSize: 14))),
-                              Text('x${item.quantity}',
+                              Text(context.tr('x${item.quantity}'),
                                   style: const TextStyle(
                                       color: Colors.grey)),
                               const SizedBox(width: 12),
