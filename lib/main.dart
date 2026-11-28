@@ -18,7 +18,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final preferences = await SharedPreferences.getInstance();
   final initialLocale = preferences.getString('app_locale') ?? 'ar';
-  final initialPaperSize = preferences.getString('receipt_paper_size') ?? 'roll80';
+  final initialPaperSize = preferences.getString('receipt_paper_size') ?? 'roll58';
   runApp(ProviderScope(
     overrides: [
       localeProvider.overrideWith((ref) => Locale(initialLocale)),
