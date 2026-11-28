@@ -38,6 +38,7 @@ class CartNotifier extends Notifier<List<BillItem>> {
           barcode: product.barcode,
           name: product.name,
           price: product.price,
+          costPrice: product.costPrice,
           quantity: 1,
         ),
       ];

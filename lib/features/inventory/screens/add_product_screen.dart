@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import '../providers/inventory_provider.dart';
 import '../../../models/product.dart';
+import '../../../core/config/app_config.dart';
 
 class AddProductScreen extends ConsumerStatefulWidget {
   final Product? existingProduct;
@@ -17,6 +18,8 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
   final _barcodeController = TextEditingController();
   final _nameController = TextEditingController();
   final _priceController = TextEditingController();
+  final _costPriceController = TextEditingController();
+  final _categoryController = TextEditingController(text: 'General');
   final _quantityController = TextEditingController();
 
   MobileScannerController? _scannerController;
@@ -33,6 +36,8 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
       _barcodeController.text = p.barcode;
       _nameController.text = p.name;
       _priceController.text = p.price.toString();
+      _costPriceController.text = p.costPrice.toString();
+      _categoryController.text = p.category;
       _quantityController.text = p.quantity.toString();
     }
   }
@@ -43,6 +48,8 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
     _barcodeController.dispose();
     _nameController.dispose();
     _priceController.dispose();
+    _costPriceController.dispose();
+    _categoryController.dispose();
     _quantityController.dispose();
     super.dispose();
   }
@@ -75,24 +82,31 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
   }
 
   Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (!_formKey.currentState!.validate() || _isSaving) return;
     setState(() => _isSaving = true);
-
-    final product = Product(
-      id: widget.existingProduct?.id,
-      barcode: _barcodeController.text.trim(),
-      name: _nameController.text.trim(),
-      price: double.parse(_priceController.text.trim()),
-      quantity: int.parse(_quantityController.text.trim()),
-    );
-
-    if (isEditing) {
-      await ref.read(inventoryProvider.notifier).updateProduct(product);
-    } else {
-      await ref.read(inventoryProvider.notifier).addProduct(product);
+    try {
+      final product = Product(
+        id: widget.existingProduct?.id,
+        barcode: _barcodeController.text.trim(),
+        name: _nameController.text.trim(),
+        price: double.parse(_priceController.text.trim()),
+        costPrice: double.tryParse(_costPriceController.text.trim()) ?? 0,
+        category: _categoryController.text.trim().isEmpty ? 'General' : _categoryController.text.trim(),
+        quantity: int.parse(_quantityController.text.trim()),
+      );
+      if (isEditing) {
+        await ref.read(inventoryProvider.notifier).updateProduct(product);
+      } else {
+        await ref.read(inventoryProvider.notifier).addProduct(product);
+      }
+      if (mounted) Navigator.pop(context);
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not save product: $error'), backgroundColor: Colors.red),
+      );
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
     }
-
-    if (mounted) Navigator.pop(context);
   }
 
   @override
@@ -236,6 +250,14 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
 
               const SizedBox(height: 16),
 
+              const Text('Cost price (optional)', style: TextStyle(fontWeight: FontWeight.w600)),
+              const SizedBox(height: 6),
+              TextFormField(controller: _costPriceController, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(hintText: '0.00'), validator: (v) { if (v == null || v.trim().isEmpty) return null; final n = double.tryParse(v); return n == null || n < 0 ? 'Enter a valid cost' : null; }),
+              const SizedBox(height: 16),
+              const Text('Category', style: TextStyle(fontWeight: FontWeight.w600)),
+              const SizedBox(height: 6),
+              TextFormField(controller: _categoryController, decoration: const InputDecoration(hintText: 'e.g. Grocery')),
+              const SizedBox(height: 16),
               // ── Price & Quantity ──────────────────────
               Row(
                 children: [
@@ -244,7 +266,7 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
-                          'Price (Rs.)',
+                          'Price (' + AppConfig.currencyCode + ')',
                           style: TextStyle(fontWeight: FontWeight.w600),
                         ),
                         const SizedBox(height: 6),
@@ -260,7 +282,7 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
                           ),
                           validator: (v) {
                             if (v == null || v.isEmpty) return 'Required';
-                            if (double.tryParse(v) == null) return 'Invalid';
+                            if (double.tryParse(v) == null || double.parse(v) < 0) return 'Enter a valid price';
                             return null;
                           },
                         ),
@@ -289,7 +311,7 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
                           ),
                           validator: (v) {
                             if (v == null || v.isEmpty) return 'Required';
-                            if (int.tryParse(v) == null) return 'Invalid';
+                            if (int.tryParse(v) == null || int.parse(v) < 0) return 'Enter a valid quantity';
                             return null;
                           },
                         ),

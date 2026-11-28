@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../providers/bills_provider.dart';
 import '../../../models/bill.dart';
+import '../../../core/config/app_config.dart';
 import '../../../shared/services/pdf_service.dart';
 
 class BillsHistoryScreen extends ConsumerWidget {
@@ -118,7 +119,7 @@ class _BillCard extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
-                    'Rs. ${bill.totalAmount.toStringAsFixed(2)}',
+                    AppConfig.formatMoney(bill.totalAmount),
                     style: const TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 15,
@@ -233,7 +234,7 @@ class _BillCard extends ConsumerWidget {
                                       color: Colors.grey)),
                               const SizedBox(width: 12),
                               Text(
-                                'Rs. ${item.subtotal.toStringAsFixed(2)}',
+                                AppConfig.formatMoney(item.subtotal),
                                 style: const TextStyle(
                                     fontWeight: FontWeight.w600),
                               ),
@@ -249,7 +250,7 @@ class _BillCard extends ConsumerWidget {
                                 fontWeight: FontWeight.bold,
                                 fontSize: 16)),
                         Text(
-                          'Rs. ${bill.totalAmount.toStringAsFixed(2)}',
+                          AppConfig.formatMoney(bill.totalAmount),
                           style: const TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 18,

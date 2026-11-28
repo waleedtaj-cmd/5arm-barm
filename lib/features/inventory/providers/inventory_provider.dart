@@ -31,3 +31,5 @@ class InventoryNotifier extends AsyncNotifier<List<Product>> {
     return await DatabaseHelper.instance.getProductByBarcode(barcode);
   }
 }
+final inventorySearchProvider = StateProvider<String>((ref) => '');
+final inventoryStockFilterProvider = StateProvider<String>((ref) => 'all');
