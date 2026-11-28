@@ -112,7 +112,7 @@ class _ProductCard extends ConsumerWidget {
             if (ok == true) await ref.read(inventoryProvider.notifier).deleteProduct(product.id!);
           }
         },
-        itemBuilder: (_) => const [
+        itemBuilder: (_) => [
           PopupMenuItem(value: 'edit', child: Text(tr(context, 'Edit'))),
           PopupMenuItem(value: 'delete', child: Text(tr(context, 'Delete'))),
         ],
