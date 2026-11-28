@@ -35,7 +35,7 @@ class PdfService {
     pdf.addPage(pw.Page(
       pageFormat: pageFormat,
       theme: theme,
-      margin: EdgeInsets.all(compact ? 5 : 28),
+      margin: pw.EdgeInsets.all(compact ? 5 : 28),
       build: (context) => pw.Directionality(
         textDirection: isArabic ? pw.TextDirection.rtl : pw.TextDirection.ltr,
         child: pw.Column(
@@ -55,7 +55,7 @@ class PdfService {
             pw.Row(children: [
               pw.Expanded(flex: 4, child: pw.Text(tr('Item'), style: pw.TextStyle(fontSize: size, fontWeight: pw.FontWeight.bold))),
               pw.Expanded(child: pw.Text(tr('Qty'), textAlign: pw.TextAlign.center, style: pw.TextStyle(fontSize: size, fontWeight: pw.FontWeight.bold))),
-              pw.Expanded(flex: 2, child: pw.Text(tr('Amount'), textAlign: pw.TextAlign.end, style: pw.TextStyle(fontSize: size, fontWeight: pw.FontWeight.bold))),
+              pw.Expanded(flex: 2, child: pw.Text(tr('Amount'), textAlign: pw.TextAlign.right, style: pw.TextStyle(fontSize: size, fontWeight: pw.FontWeight.bold))),
             ]),
             pw.Divider(),
             ...bill.items.map((item) => pw.Padding(
