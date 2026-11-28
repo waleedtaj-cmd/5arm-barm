@@ -5,6 +5,7 @@ import 'features/dashboard/providers/dashboard_provider.dart';
 import 'features/settings/screens/settings_screen.dart';
 import 'core/providers/app_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'features/inventory/screens/inventory_screen.dart';
 import 'features/inventory/providers/inventory_provider.dart';
 import 'features/billing/screens/billing_screen.dart';
@@ -13,8 +14,18 @@ import 'features/bills/screens/bills_history_screen.dart';
 // ─── Nav index provider ───────────────────────────────────
 final navIndexProvider = StateProvider<int>((ref) => 0);
 
-void main() {
-  runApp(const ProviderScope(child: MyApp()));
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final preferences = await SharedPreferences.getInstance();
+  final initialLocale = preferences.getString('app_locale') ?? 'ar';
+  final initialPaperSize = preferences.getString('receipt_paper_size') ?? 'roll80';
+  runApp(ProviderScope(
+    overrides: [
+      localeProvider.overrideWith((ref) => Locale(initialLocale)),
+      receiptPaperSizeProvider.overrideWith((ref) => initialPaperSize),
+    ],
+    child: const MyApp(),
+  ));
 }
 
 class MyApp extends ConsumerWidget {
