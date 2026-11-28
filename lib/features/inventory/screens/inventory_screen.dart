@@ -94,7 +94,7 @@ class _ProductCard extends ConsumerWidget {
     return Card(child: ListTile(
       leading: CircleAvatar(backgroundColor: color.withValues(alpha: .12), child: Icon(Icons.inventory_2, color: color)),
       title: Text(product.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Text(context.tr('${product.category} • ${product.barcode}\n${AppConfig.formatMoney(product.price)}  |  Stock: ${product.quantity}'), maxLines: 2, overflow: TextOverflow.ellipsis),
+      subtitle: Text('${product.category} • ${product.barcode}\\n${AppConfig.formatMoney(product.price)}  |  ${context.tr('Stock')}: ${product.quantity}', maxLines: 2, overflow: TextOverflow.ellipsis),
       isThreeLine: true,
       trailing: PopupMenuButton<String>(
         onSelected: (value) async {
