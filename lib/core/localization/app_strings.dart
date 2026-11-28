@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 
+// ignore_for_file: prefer_interpolation_to_compose_strings
+
 const Map<String, String> _arabic = {
   "Today's sales": "مبيعات اليوم",
   "Dashboard": "لوحة التحكم",
