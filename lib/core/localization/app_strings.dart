@@ -65,6 +65,8 @@ const Map<String, String> _arabic = {
   "Load sample data": "إضافة بيانات تجريبية",
   "Sample data added": "تمت إضافة البيانات التجريبية",
   "Reset store data": "مسح بيانات المتجر",
+  "Load sample data?": "إضافة بيانات تجريبية؟",
+  "Reset store data?": "مسح بيانات المتجر؟",
   "Store data reset": "تم مسح بيانات المتجر",
   "Continue": "متابعة",
   "Edit Product": "تعديل المنتج",
