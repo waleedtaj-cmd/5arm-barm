@@ -116,7 +116,6 @@ class AppStrings {
     'Sale saved, but receipt could not be opened': 'تم حفظ البيع، لكن تعذر فتح الإيصال',
     'Could not complete sale': 'تعذر إتمام البيع',
     'in stock': 'في المخزون',
-    'in stock': 'في المخزون',
     'Are you sure you want to delete this product?': 'هل أنت متأكد من حذف هذا المنتج؟',
     'Could not save product': 'تعذر حفظ المنتج',
     'Could not load inventory': 'تعذر تحميل المخزون',
