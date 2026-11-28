@@ -96,7 +96,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
             DropdownButtonFormField<String>(
               initialValue: discountType,
               decoration: InputDecoration(labelText: tr(context, 'Discount type')),
-              items: const [DropdownMenuItem(value: 'fixed', child: Text(tr(context, 'Fixed amount'))), DropdownMenuItem(value: 'percent', child: Text(tr(context, 'Percentage')))],
+              items: [DropdownMenuItem(value: 'fixed', child: Text(tr(context, 'Fixed amount'))), DropdownMenuItem(value: 'percent', child: Text(tr(context, 'Percentage')))],
               onChanged: (v) => setDialogState(() => discountType = v ?? 'fixed'),
             ),
             DropdownButtonFormField<String>(
