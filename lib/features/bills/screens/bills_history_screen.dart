@@ -29,7 +29,7 @@ class BillsHistoryScreen extends ConsumerWidget {
         error: (e, _) => Center(child: Text(tr(context, 'Error: $e'))),
         data: (bills) {
           if (bills.isEmpty) {
-            return const Center(
+            return Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -108,7 +108,7 @@ class _BillCard extends ConsumerWidget {
                         style: const TextStyle(
                             color: Colors.grey, fontSize: 12)),
                     const SizedBox(height: 2),
-                    Text(tr(context, '$itemCount item${itemCount > 1 ? ')s' : ''}',
+                    Text(tr(context, '$itemCount ${itemCount == 1 ? "item" : "items"}'),
                         style: const TextStyle(
                             color: Colors.grey, fontSize: 12)),
                   ],
