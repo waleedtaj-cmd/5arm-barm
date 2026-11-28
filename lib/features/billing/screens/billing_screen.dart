@@ -179,7 +179,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
           const SnackBar(content: Text('Sale completed successfully'), backgroundColor: Colors.green),
         );
       }
-      await PdfService.generateAndOpenBill(bill);
+      try {\n        await PdfService.generateAndOpenBill(bill);\n      } catch (printError) {\n        if (mounted) ScaffoldMessenger.of(context).showSnackBar(\n          SnackBar(content: Text('Sale saved, but receipt could not be opened: $printError')),\n        );\n      }
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
