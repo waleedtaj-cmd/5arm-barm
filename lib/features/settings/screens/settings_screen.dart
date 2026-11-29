@@ -12,6 +12,7 @@ import '../../bills/providers/bills_provider.dart';
 import '../../bills/screens/bills_history_screen.dart';
 import '../../dashboard/providers/dashboard_provider.dart';
 import '../../billing/providers/billing_provider.dart';
+import '../widgets/store_identity_settings.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -117,6 +118,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             padding: const EdgeInsets.all(16),
             children: [
               if (_busy) const LinearProgressIndicator(),
+              SectionTitle(context.tr('storeIdentity')),
+              const StoreIdentitySettings(),
               SectionTitle(context.tr('appearance')),
               Card(
                 child: Padding(

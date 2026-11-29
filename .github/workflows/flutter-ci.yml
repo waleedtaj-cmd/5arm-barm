@@ -5,6 +5,15 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Optional debug preview tag, e.g. v1.0.1-preview.1'
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: read
 
 jobs:
   analyze-test-build:
@@ -22,6 +31,14 @@ jobs:
         run: |
           set -o pipefail
           flutter test --machine 2>&1 | python3 -u .github/scripts/report_flutter_tests.py
+      - name: Verify Arabic receipt text layout
+        run: |
+          if ! command -v pdftotext >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y poppler-utils
+          fi
+          set -o pipefail
+          python3 .github/scripts/check_receipt_text.py 2>&1 | python3 -u .github/scripts/report_flutter_tests.py "Receipt layout diagnostics"
       - name: Build Android debug APK
         run: |
           set -o pipefail
@@ -33,3 +50,35 @@ jobs:
           path: build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+  publish-preview:
+    if: github.event_name == 'workflow_dispatch' && inputs.release_tag != ''
+    needs: analyze-test-build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: 5arm-barm-android-debug
+          path: release-files
+      - name: Publish verified debug preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^version: //p' pubspec.yaml)
+          version=${version%%+*}
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-preview\.[0-9]+$ ]]
+          [[ "$RELEASE_TAG" == "v$version-preview."* ]]
+          notes="docs/releases/$RELEASE_TAG.md"
+          test -f "$notes"
+          apk="5arm-barm-$RELEASE_TAG-debug.apk"
+          mv release-files/app-debug.apk "release-files/$apk"
+          (cd release-files && sha256sum "$apk" > SHA256SUMS.txt)
+          gh release create "$RELEASE_TAG" --target "$GITHUB_SHA" --draft --prerelease --title "5arm-barm $RELEASE_TAG (Debug preview)" --notes-file "$notes"
+          gh release upload "$RELEASE_TAG" "release-files/$apk" release-files/SHA256SUMS.txt
+          gh release edit "$RELEASE_TAG" --draft=false

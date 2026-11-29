@@ -7,6 +7,8 @@ import '../../core/config/app_config.dart';
 import '../../core/l10n/app_strings.dart';
 import '../../models/bill.dart';
 import '../../core/database/database_helper.dart';
+import '../widgets/receipt_text.dart';
+import 'store_identity_storage.dart';
 
 class PdfService {
   /// Finite roll pages allow MultiPage to paginate long receipts safely.
@@ -21,6 +23,7 @@ class PdfService {
     Bill bill, {
     String paperSize = '80',
     String languageCode = 'ar',
+    String businessName = AppConfig.businessName,
   }) async {
     final strings = AppStrings(languageCode);
     // Load named assets directly: no positional list indexing in the receipt path.
@@ -60,8 +63,10 @@ class PdfService {
         maxPages: 1000,
         build: (context) => [
           pw.Center(
-            child: pw.Text(
-              AppConfig.businessName,
+            child: ReceiptText(
+              storeNameValidationKey(businessName) == null
+                  ? businessName.trim()
+                  : AppConfig.businessName,
               style: pw.TextStyle(
                 fontSize: narrow ? 14 : 18,
                 fontWeight: pw.FontWeight.bold,
@@ -69,8 +74,8 @@ class PdfService {
             ),
           ),
           if (AppConfig.receiptHeader.isNotEmpty)
-            pw.Center(child: pw.Text(AppConfig.receiptHeader)),
-          pw.Center(child: pw.Text(strings.get('receipt'))),
+            pw.Center(child: ReceiptText(AppConfig.receiptHeader)),
+          pw.Center(child: ReceiptText(strings.get('receipt'))),
           pw.Divider(),
           _line(strings.get('billNumber'), bill.billNumber),
           _line(strings.get('date'), dateText),
@@ -82,7 +87,7 @@ class PdfService {
               child: pw.Column(
                 crossAxisAlignment: pw.CrossAxisAlignment.stretch,
                 children: [
-                  pw.Text(
+                  ReceiptText(
                     item.name,
                     style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
                   ),
@@ -111,7 +116,7 @@ class PdfService {
           ),
           pw.SizedBox(height: 12),
           pw.Center(
-            child: pw.Text(
+            child: ReceiptText(
               AppConfig.receiptFooter == 'Thank you for your purchase'
                   ? strings.get('thanks')
                   : AppConfig.receiptFooter,
@@ -132,10 +137,12 @@ class PdfService {
         paperSize ??
         await db.getSetting('receipt_paper_size', defaultValue: '80');
     final language = await db.getSetting('language', defaultValue: 'ar');
+    final businessName = await DatabaseStoreIdentityStorage().loadName();
     final bytes = await buildBill(
       bill,
       paperSize: size,
       languageCode: language,
+      businessName: businessName,
     );
     // Android's existing system print preview, no Bluetooth/USB transport added.
     await Printing.layoutPdf(
@@ -154,7 +161,7 @@ class PdfService {
           children: [
             pw.Expanded(
               flex: 4,
-              child: pw.Text(
+              child: ReceiptText(
                 label,
                 style: pw.TextStyle(
                   fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal,
@@ -164,9 +171,9 @@ class PdfService {
             pw.SizedBox(width: 4),
             pw.Expanded(
               flex: 6,
-              child: pw.Text(
+              child: ReceiptText(
                 value,
-                textAlign: pw.TextAlign.end,
+                alignment: pw.TextAlign.end,
                 style: pw.TextStyle(
                   fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal,
                 ),
