@@ -1,9 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import '../providers/bills_provider.dart';
 import '../../../models/bill.dart';
 import '../../../core/config/app_config.dart';
+import '../../../core/providers/app_providers.dart';
 import '../../../shared/services/pdf_service.dart';
 
 class BillsHistoryScreen extends ConsumerWidget {
@@ -66,6 +67,7 @@ class _BillCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final storeName = ref.watch(storeNameProvider);
     final dateStr =
         DateFormat('dd MMM yyyy, hh:mm a').format(bill.createdAt);
     final itemCount =
@@ -76,207 +78,250 @@ class _BillCard extends ConsumerWidget {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
-        onTap: () => _showBillDetail(context, bill),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Row(
-            children: [
-              // Icon
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: const Color(0xFF2563EB).withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(Icons.receipt,
-                    color: Color(0xFF2563EB), size: 26),
-              ),
-              const SizedBox(width: 12),
-
-              // Info
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(bill.billNumber,
-                        style: const TextStyle(
-                            fontWeight: FontWeight.bold, fontSize: 14)),
-                    const SizedBox(height: 2),
-                    Text(dateStr,
-                        style: const TextStyle(
-                            color: Colors.grey, fontSize: 12)),
-                    const SizedBox(height: 2),
-                    Text('$itemCount item${itemCount > 1 ? 's' : ''}',
-                        style: const TextStyle(
-                            color: Colors.grey, fontSize: 12)),
-                  ],
-                ),
-              ),
-
-              // Total + actions
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    AppConfig.formatMoney(bill.totalAmount),
-                    style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 15,
-                        color: Color(0xFF16A34A)),
+        onTap: () => _showBillDetail(context, bill, storeName),
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              children: [
+                // Icon
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF2563EB).withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(10),
                   ),
-                  const SizedBox(height: 6),
-                  Row(
+                  child: const Icon(Icons.receipt,
+                      color: Color(0xFF2563EB), size: 26),
+                ),
+                const SizedBox(width: 12),
+
+                // Info
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      GestureDetector(
-                        onTap: () => PdfService.generateAndOpenBill(bill),
-                        child: const Icon(Icons.picture_as_pdf,
-                            color: Color(0xFF2563EB), size: 22),
-                      ),
-                      const SizedBox(width: 10),
-                      GestureDetector(
-                        onTap: () async {
-                          final confirm = await showDialog<bool>(
-                            context: context,
-                            builder: (_) => AlertDialog(
-                              title: const Text('Delete Bill'),
-                              content: Text(
-                                  'Delete ${bill.billNumber}?'),
-                              actions: [
-                                TextButton(
-                                    onPressed: () =>
-                                        Navigator.pop(context, false),
-                                    child: const Text('Cancel')),
-                                TextButton(
-                                    onPressed: () =>
-                                        Navigator.pop(context, true),
-                                    child: const Text('Delete',
-                                        style:
-                                            TextStyle(color: Colors.red))),
-                              ],
-                            ),
-                          );
-                          if (confirm == true && bill.id != null) {
-                            await ref
-                                .read(billsProvider.notifier)
-                                .deleteBill(bill.id!);
-                          }
-                        },
-                        child: const Icon(Icons.delete_outline,
-                            color: Colors.red, size: 22),
-                      ),
+                      Text(bill.billNumber,
+                          textDirection: TextDirection.ltr,
+                          style: const TextStyle(
+                              fontWeight: FontWeight.bold, fontSize: 14)),
+                      const SizedBox(height: 2),
+                      Text(dateStr,
+                          textDirection: TextDirection.ltr,
+                          style: const TextStyle(
+                              color: Colors.grey, fontSize: 12)),
+                      const SizedBox(height: 2),
+                      Text('$itemCount item${itemCount > 1 ? 's' : ''}',
+                          textDirection: TextDirection.ltr,
+                          style: const TextStyle(
+                              color: Colors.grey, fontSize: 12)),
                     ],
                   ),
-                ],
-              ),
-            ],
+                ),
+
+                // Total + actions
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      AppConfig.formatMoney(bill.totalAmount),
+                      textDirection: TextDirection.ltr,
+                      style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 15,
+                          color: Color(0xFF16A34A)),
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        GestureDetector(
+                          onTap: () => PdfService.generateAndOpenBill(
+                            bill,
+                            storeName: storeName,
+                          ),
+                          child: const Icon(Icons.picture_as_pdf,
+                              color: Color(0xFF2563EB), size: 22),
+                        ),
+                        const SizedBox(width: 10),
+                        GestureDetector(
+                          onTap: () async {
+                            final confirm = await showDialog<bool>(
+                              context: context,
+                              builder: (_) => AlertDialog(
+                                title: const Text('Delete Bill'),
+                                content: Text(
+                                    'Delete ${bill.billNumber}?'),
+                                actions: [
+                                  TextButton(
+                                      onPressed: () =>
+                                          Navigator.pop(context, false),
+                                      child: const Text('Cancel')),
+                                  TextButton(
+                                      onPressed: () =>
+                                          Navigator.pop(context, true),
+                                      child: const Text('Delete',
+                                          style:
+                                              TextStyle(color: Colors.red))),
+                                ],
+                              ),
+                            );
+                            if (confirm == true && bill.id != null) {
+                              await ref
+                                  .read(billsProvider.notifier)
+                                  .deleteBill(bill.id!);
+                            }
+                          },
+                          child: const Icon(Icons.delete_outline,
+                              color: Colors.red, size: 22),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  void _showBillDetail(BuildContext context, Bill bill) {
+  void _showBillDetail(BuildContext context, Bill bill, String storeName) {
+    final resolvedStore = PdfService.resolveStoreName(storeName);
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (_) => DraggableScrollableSheet(
-        expand: false,
-        initialChildSize: 0.6,
-        maxChildSize: 0.9,
-        builder: (_, scrollController) => Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Handle
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Colors.grey[300],
-                    borderRadius: BorderRadius.circular(2),
+      builder: (_) => Directionality(
+        textDirection: TextDirection.ltr,
+        child: DraggableScrollableSheet(
+          expand: false,
+          initialChildSize: 0.6,
+          maxChildSize: 0.9,
+          builder: (_, scrollController) => Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Handle
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Colors.grey[300],
+                      borderRadius: BorderRadius.circular(2),
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 16),
+                const SizedBox(height: 16),
 
-              Text(bill.billNumber,
+                Text(
+                  PdfService.formatBidiText(resolvedStore),
+                  textDirection: PdfService.containsArabic(resolvedStore)
+                      ? TextDirection.rtl
+                      : TextDirection.ltr,
                   style: const TextStyle(
-                      fontSize: 18, fontWeight: FontWeight.bold)),
-              Text(
-                DateFormat('dd MMM yyyy, hh:mm a').format(bill.createdAt),
-                style:
-                    const TextStyle(color: Colors.grey, fontSize: 13),
-              ),
-              const Divider(height: 24),
-
-              // Items list
-              Expanded(
-                child: ListView(
-                  controller: scrollController,
-                  children: [
-                    ...bill.items.map((item) => Padding(
-                          padding:
-                              const EdgeInsets.symmetric(vertical: 6),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                  child: Text(item.name,
-                                      style: const TextStyle(
-                                          fontSize: 14))),
-                              Text('x${item.quantity}',
-                                  style: const TextStyle(
-                                      color: Colors.grey)),
-                              const SizedBox(width: 12),
-                              Text(
-                                AppConfig.formatMoney(item.subtotal),
-                                style: const TextStyle(
-                                    fontWeight: FontWeight.w600),
-                              ),
-                            ],
-                          ),
-                        )),
-                    const Divider(),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text('TOTAL',
-                            style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 16)),
-                        Text(
-                          AppConfig.formatMoney(bill.totalAmount),
-                          style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 18,
-                              color: Color(0xFF16A34A)),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF2563EB),
-                          foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10)),
-                        ),
-                        onPressed: () => PdfService.generateAndOpenBill(bill),
-                        icon: const Icon(Icons.print),
-                        label: const Text('Print / View PDF'),
-                      ),
-                    ),
-                  ],
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF2563EB),
+                  ),
                 ),
-              ),
-            ],
+                const SizedBox(height: 4),
+                Text(bill.billNumber,
+                    textDirection: TextDirection.ltr,
+                    style: const TextStyle(
+                        fontSize: 18, fontWeight: FontWeight.bold)),
+                Text(
+                  DateFormat('dd MMM yyyy, hh:mm a').format(bill.createdAt),
+                  textDirection: TextDirection.ltr,
+                  style:
+                      const TextStyle(color: Colors.grey, fontSize: 13),
+                ),
+                const Divider(height: 24),
+
+                // Items list
+                Expanded(
+                  child: ListView(
+                    controller: scrollController,
+                    children: [
+                      ...bill.items.map((item) => Padding(
+                            padding:
+                                const EdgeInsets.symmetric(vertical: 6),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                    child: Text(
+                                        PdfService.formatBidiText(item.name),
+                                        textDirection:
+                                            PdfService.containsArabic(item.name)
+                                                ? TextDirection.rtl
+                                                : TextDirection.ltr,
+                                        style: const TextStyle(
+                                            fontSize: 14))),
+                                Text('x${item.quantity}',
+                                    textDirection: TextDirection.ltr,
+                                    style: const TextStyle(
+                                        color: Colors.grey)),
+                                const SizedBox(width: 12),
+                                Text(
+                                  AppConfig.formatMoney(item.subtotal),
+                                  textDirection: TextDirection.ltr,
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.w600),
+                                ),
+                              ],
+                            ),
+                          )),
+                      const Divider(),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text('TOTAL',
+                              textDirection: TextDirection.ltr,
+                              style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 16)),
+                          Text(
+                            AppConfig.formatMoney(bill.totalAmount),
+                            textDirection: TextDirection.ltr,
+                            style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 18,
+                                color: Color(0xFF16A34A)),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF2563EB),
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10)),
+                          ),
+                          onPressed: () => PdfService.generateAndOpenBill(
+                            bill,
+                            storeName: storeName,
+                          ),
+                          icon: const Icon(Icons.print),
+                          label: const Text(
+                            'Print / View PDF',
+                            textDirection: TextDirection.ltr,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

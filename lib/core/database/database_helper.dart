@@ -16,6 +16,7 @@ class DatabaseHelper {
     await db.execute('CREATE TABLE bills (id INTEGER PRIMARY KEY AUTOINCREMENT, bill_number TEXT NOT NULL, items TEXT NOT NULL, subtotal REAL NOT NULL DEFAULT 0, discount_amount REAL NOT NULL DEFAULT 0, tax_amount REAL NOT NULL DEFAULT 0, total_amount REAL NOT NULL, payment_method TEXT NOT NULL DEFAULT \'Cash\', created_at TEXT NOT NULL)');
     await db.execute('CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
     await db.insert('settings', {'key': 'receipt_paper_size', 'value': '80'});
+    await db.insert('settings', {'key': 'store_name', 'value': AppConfig.businessName});
   }
   Future<void> _upgradeDB(Database db, int oldVersion, int newVersion) async {
     if (oldVersion < 2) {
@@ -30,6 +31,7 @@ class DatabaseHelper {
     if (oldVersion < 3) {
       await db.execute('CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
       await db.insert('settings', {'key': 'receipt_paper_size', 'value': '80'});
+      await db.insert('settings', {'key': 'store_name', 'value': AppConfig.businessName});
     }
   }
   Future<String> getSetting(String key, {String defaultValue = ''}) async {

@@ -2,9 +2,11 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/config/app_config.dart';
 import '../../../core/database/database_helper.dart';
 import '../../../models/product.dart';
 import '../../../core/providers/app_providers.dart';
+import '../../../shared/services/pdf_service.dart';
 import '../../inventory/providers/inventory_provider.dart';
 import '../../bills/providers/bills_provider.dart';
 import '../../dashboard/providers/dashboard_provider.dart';
@@ -19,12 +21,63 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   @override
   void initState() {
     super.initState();
-    _loadReceiptSize();
+    _loadSettings();
   }
 
-  Future<void> _loadReceiptSize() async {
-    final size = await DatabaseHelper.instance.getSetting('receipt_paper_size', defaultValue: '80');
-    if (mounted) ref.read(receiptPaperSizeProvider.notifier).state = size == '58' ? '58' : '80';
+  Future<void> _loadSettings() async {
+    try {
+      final size = await DatabaseHelper.instance.getSetting('receipt_paper_size', defaultValue: '80');
+      final storeName = await DatabaseHelper.instance.getSetting('store_name', defaultValue: AppConfig.businessName);
+      if (mounted) {
+        ref.read(receiptPaperSizeProvider.notifier).state = size == '58' ? '58' : '80';
+        ref.read(storeNameProvider.notifier).state = PdfService.resolveStoreName(storeName);
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _saveStoreName(String name) async {
+    final resolved = PdfService.resolveStoreName(name);
+    ref.read(storeNameProvider.notifier).state = resolved;
+    try {
+      await DatabaseHelper.instance.setSetting('store_name', resolved);
+    } catch (_) {}
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Store name set to $resolved')),
+      );
+    }
+  }
+
+  Future<void> _editStoreName() async {
+    var draftName = ref.read(storeNameProvider);
+    final savedName = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Store name'),
+        content: TextFormField(
+          initialValue: draftName,
+          autofocus: true,
+          onChanged: (value) => draftName = value,
+          decoration: const InputDecoration(
+            labelText: 'Store name',
+            hintText: AppConfig.businessName,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, draftName),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    if (savedName != null) {
+      await _saveStoreName(savedName);
+    }
   }
 
   Future<void> _saveReceiptSize(String size) async {
@@ -47,14 +100,27 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         onSelectionChanged: (v) => ref.read(localeProvider.notifier).state = Locale(v.first))),
       const Divider(),
       ListTile(
+        leading: const Icon(Icons.storefront),
+        title: const Text('Store name'),
+        subtitle: Text(
+          PdfService.formatBidiText(ref.watch(storeNameProvider)),
+          textDirection: PdfService.containsArabic(ref.watch(storeNameProvider))
+              ? TextDirection.rtl
+              : TextDirection.ltr,
+        ),
+        trailing: const Icon(Icons.edit_outlined),
+        onTap: _editStoreName,
+      ),
+      const Divider(),
+      ListTile(
         leading: const Icon(Icons.receipt_long),
         title: const Text('Receipt paper size'),
         subtitle: const Text('Choose the width used for new and reprinted receipts'),
         trailing: DropdownButton<String>(
           value: ref.watch(receiptPaperSizeProvider),
           items: const [
-            DropdownMenuItem(value: '80', child: Text('80 mm')),
-            DropdownMenuItem(value: '58', child: Text('58 mm')),
+            DropdownMenuItem(value: '80', child: Text('80 mm', textDirection: TextDirection.ltr)),
+            DropdownMenuItem(value: '58', child: Text('58 mm', textDirection: TextDirection.ltr)),
           ],
           onChanged: (value) { if (value != null) _saveReceiptSize(value); },
         ),

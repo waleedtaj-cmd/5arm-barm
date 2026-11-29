@@ -6,6 +6,7 @@ import '../../bills/providers/bills_provider.dart';
 import '../../inventory/providers/inventory_provider.dart';
 import '../../../core/database/database_helper.dart';
 import '../../../core/config/app_config.dart';
+import '../../../core/providers/app_providers.dart';
 import '../../../models/bill.dart';
 import '../../../shared/services/pdf_service.dart';
 import 'package:uuid/uuid.dart';
@@ -148,8 +149,11 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
           const SnackBar(content: Text('Sale completed successfully'), backgroundColor: Colors.green),
         );
       }
- try {
-        await PdfService.generateAndOpenBill(bill);
+      try {
+        await PdfService.generateAndOpenBill(
+          bill,
+          storeName: ref.read(storeNameProvider),
+        );
       } catch (printError) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -417,14 +421,21 @@ class _CartItemCard extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(item.name,
-                      style: const TextStyle(fontWeight: FontWeight.w600)),
+                  Text(
+                    PdfService.formatBidiText(item.name),
+                    textDirection: PdfService.containsArabic(item.name)
+                        ? TextDirection.rtl
+                        : TextDirection.ltr,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
                   Text('${AppConfig.formatMoney(item.price)} each',
+                      textDirection: TextDirection.ltr,
                       style:
                           const TextStyle(color: Colors.grey, fontSize: 12)),
                   // stock indicator
                   Text(
                     'Stock: $stock  |  In cart: $inCart',
+                    textDirection: TextDirection.ltr,
                     style: TextStyle(
                       fontSize: 11,
                       color: atMax ? Colors.orange : Colors.grey,
@@ -446,6 +457,7 @@ class _CartItemCard extends ConsumerWidget {
                   color: Colors.red,
                 ),
                 Text('${item.quantity}',
+                    textDirection: TextDirection.ltr,
                     style: const TextStyle(
                         fontWeight: FontWeight.bold, fontSize: 16)),
                 IconButton(
@@ -479,6 +491,7 @@ class _CartItemCard extends ConsumerWidget {
               width: 75,
               child: Text(
                 AppConfig.formatMoney(item.subtotal),
+                textDirection: TextDirection.ltr,
                 style: const TextStyle(
                     fontWeight: FontWeight.bold,
                     color: Color(0xFF2563EB)),

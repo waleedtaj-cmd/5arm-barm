@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'core/config/app_config.dart';
+import 'core/database/database_helper.dart';
 import 'features/dashboard/providers/dashboard_provider.dart';
 import 'features/settings/screens/settings_screen.dart';
 import 'core/providers/app_providers.dart';
@@ -8,6 +9,8 @@ import 'features/inventory/screens/inventory_screen.dart';
 import 'features/inventory/providers/inventory_provider.dart';
 import 'features/billing/screens/billing_screen.dart';
 import 'features/bills/screens/bills_history_screen.dart';
+import 'shared/services/pdf_service.dart';
+
 
 // ─── Nav index provider ───────────────────────────────────
 final navIndexProvider = StateProvider<int>((ref) => 0);
@@ -46,7 +49,7 @@ class MyApp extends ConsumerWidget {
 }
 
 // ─── MAIN SHELL ───────────────────────────────────────────
-class MainShell extends ConsumerWidget {
+class MainShell extends ConsumerStatefulWidget {
   const MainShell({super.key});
 
   static const List<Widget> _screens = [
@@ -58,11 +61,33 @@ class MainShell extends ConsumerWidget {
   ];
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MainShell> createState() => _MainShellState();
+}
+
+class _MainShellState extends ConsumerState<MainShell> {
+  @override
+  void initState() {
+    super.initState();
+    _loadInitialSettings();
+  }
+
+  Future<void> _loadInitialSettings() async {
+    try {
+      final size = await DatabaseHelper.instance.getSetting('receipt_paper_size', defaultValue: '80');
+      final storeName = await DatabaseHelper.instance.getSetting('store_name', defaultValue: AppConfig.businessName);
+      if (mounted) {
+        ref.read(receiptPaperSizeProvider.notifier).state = size == '58' ? '58' : '80';
+        ref.read(storeNameProvider.notifier).state = PdfService.resolveStoreName(storeName);
+      }
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final currentIndex = ref.watch(navIndexProvider);
 
     return Scaffold(
-      body: _screens[currentIndex],
+      body: MainShell._screens[currentIndex],
       bottomNavigationBar: NavigationBar(
         selectedIndex: currentIndex,
         onDestinationSelected: (index) =>
