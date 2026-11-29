@@ -1,0 +1,6 @@
+# Copy to android/key.properties locally; NEVER commit the filled file.
+# storeFile is resolved relative to android/, or use an absolute path.
+storeFile=
+storePassword=
+keyAlias=
+keyPassword=
