@@ -1,70 +1,147 @@
+import 'package:flutter/services.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:intl/intl.dart';
 import '../../core/config/app_config.dart';
+import '../../core/l10n/app_strings.dart';
 import '../../models/bill.dart';
 import '../../core/database/database_helper.dart';
 
 class PdfService {
+  /// Finite roll pages allow MultiPage to paginate long receipts safely.
+  /// Width is exact; this is PDF layout, not a new printer connection protocol.
+  static PdfPageFormat pageFormatFor(String size) => switch (size) {
+    '58' => PdfPageFormat(58 * PdfPageFormat.mm, 200 * PdfPageFormat.mm),
+    'A4' => PdfPageFormat.a4,
+    _ => PdfPageFormat(80 * PdfPageFormat.mm, 297 * PdfPageFormat.mm),
+  };
+
+  static Future<Uint8List> buildBill(
+    Bill bill, {
+    String paperSize = '80',
+    String languageCode = 'ar',
+  }) async {
+    final strings = AppStrings(languageCode);
+    // Load named assets directly: no positional list indexing in the receipt path.
+    final arabic = pw.Font.ttf(
+      await rootBundle.load('assets/fonts/NotoSansArabic-Regular.ttf'),
+    );
+    final arabicBold = pw.Font.ttf(
+      await rootBundle.load('assets/fonts/NotoSansArabic-Bold.ttf'),
+    );
+    final latin = pw.Font.ttf(
+      await rootBundle.load('assets/fonts/NotoSans-Regular.ttf'),
+    );
+    final latinBold = pw.Font.ttf(
+      await rootBundle.load('assets/fonts/NotoSans-Bold.ttf'),
+    );
+    final pdf = pw.Document();
+    final narrow = paperSize == '58';
+    final fontSize = narrow ? 9.0 : 11.0;
+    final theme = pw.ThemeData.withFont(
+      base: strings.isArabic ? arabic : latin,
+      bold: strings.isArabic ? arabicBold : latinBold,
+      fontFallback: [arabic, latin],
+    );
+    final dateText = DateFormat('yyyy-MM-dd HH:mm').format(bill.createdAt);
+    pdf.addPage(
+      pw.MultiPage(
+        pageFormat: pageFormatFor(paperSize),
+        margin: pw.EdgeInsets.all(
+          (paperSize == 'A4' ? 15 : 3) * PdfPageFormat.mm,
+        ),
+        theme: theme.copyWith(
+          defaultTextStyle: theme.defaultTextStyle.copyWith(fontSize: fontSize),
+        ),
+        textDirection: strings.isArabic
+            ? pw.TextDirection.rtl
+            : pw.TextDirection.ltr,
+        maxPages: 1000,
+        build: (context) => [
+          pw.Center(
+            child: pw.Text(
+              AppConfig.businessName,
+              style: pw.TextStyle(
+                fontSize: narrow ? 14 : 18,
+                fontWeight: pw.FontWeight.bold,
+              ),
+            ),
+          ),
+          if (AppConfig.receiptHeader.isNotEmpty)
+            pw.Center(child: pw.Text(AppConfig.receiptHeader)),
+          pw.Center(child: pw.Text(strings.get('receipt'))),
+          pw.Divider(),
+          _line(strings.get('billNumber'), bill.billNumber),
+          _line(strings.get('date'), dateText),
+          _line(strings.get('payment'), strings.payment(bill.paymentMethod)),
+          pw.Divider(),
+          ...bill.items.map(
+            (item) => pw.Padding(
+              padding: const pw.EdgeInsets.symmetric(vertical: 5),
+              child: pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+                children: [
+                  pw.Text(
+                    item.name,
+                    style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
+                  ),
+                  _line(
+                    '${item.quantity} × ${item.price.toStringAsFixed(2)}',
+                    AppConfig.formatMoney(item.subtotal),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          pw.Divider(),
+          _line(strings.get('subtotal'), AppConfig.formatMoney(bill.subtotal)),
+          if (bill.discountAmount > 0)
+            _line(
+              strings.get('discount'),
+              '- ${AppConfig.formatMoney(bill.discountAmount)}',
+            ),
+          if (bill.taxAmount > 0)
+            _line(strings.get('tax'), AppConfig.formatMoney(bill.taxAmount)),
+          pw.Divider(thickness: 1.5),
+          _line(
+            strings.get('total'),
+            AppConfig.formatMoney(bill.totalAmount),
+            bold: true,
+          ),
+          pw.SizedBox(height: 12),
+          pw.Center(
+            child: pw.Text(
+              AppConfig.receiptFooter == 'Thank you for your purchase'
+                  ? strings.get('thanks')
+                  : AppConfig.receiptFooter,
+            ),
+          ),
+        ],
+      ),
+    );
+    return pdf.save();
+  }
+
   static Future<void> generateAndOpenBill(
     Bill bill, {
     String? paperSize,
   }) async {
-    final selectedSize = paperSize ?? await DatabaseHelper.instance.getSetting('receipt_paper_size', defaultValue: '80');
-    final pdf = pw.Document();
-    final is58mm = selectedSize == '58';
-    final pageFormat = is58mm ? PdfPageFormat.roll57 : PdfPageFormat.roll80;
-    final dateText = DateFormat('yyyy-MM-dd  HH:mm').format(bill.createdAt);
-    final currency = AppConfig.currencySymbol;
-
-    pdf.addPage(pw.MultiPage(
-      pageFormat: pageFormat,
-      margin: pw.EdgeInsets.all(is58mm ? 5 : 8),
-      build: (context) => [
-        pw.Center(child: pw.Text(AppConfig.businessName,
-          style: pw.TextStyle(fontSize: is58mm ? 13 : 16, fontWeight: pw.FontWeight.bold))),
-        if (AppConfig.receiptHeader.isNotEmpty)
-          pw.Center(child: pw.Text(AppConfig.receiptHeader)),
-        pw.SizedBox(height: 5),
-        pw.Center(child: pw.Text('SALES RECEIPT')),
-        pw.Divider(),
-        _line('Bill', bill.billNumber),
-        _line('Date', dateText),
-        _line('Payment', bill.paymentMethod),
-        pw.Divider(),
-        pw.Row(children: [
-          pw.Expanded(flex: 4, child: pw.Text('Item')),
-          pw.Expanded(child: pw.Text('Qty', textAlign: pw.TextAlign.center)),
-          pw.Expanded(flex: 2, child: pw.Text('Amount', textAlign: pw.TextAlign.right)),
-        ]),
-        pw.Divider(),
-        ...bill.items.map((item) => pw.Padding(
-          padding: const pw.EdgeInsets.symmetric(vertical: 3),
-          child: pw.Row(children: [
-            pw.Expanded(flex: 4, child: pw.Text(item.name, maxLines: 2)),
-            pw.Expanded(child: pw.Text(item.quantity.toString(), textAlign: pw.TextAlign.center)),
-            pw.Expanded(flex: 2, child: pw.Text(
-              '$currency ${item.subtotal.toStringAsFixed(2)}',
-              textAlign: pw.TextAlign.right,
-            )),
-          ]),
-        )),
-        pw.Divider(),
-        _line('Subtotal', '$currency ${bill.subtotal.toStringAsFixed(2)}'),
-        if (bill.discountAmount > 0)
-          _line('Discount', '- $currency ${bill.discountAmount.toStringAsFixed(2)}'),
-        if (bill.taxAmount > 0)
-          _line('Tax', '$currency ${bill.taxAmount.toStringAsFixed(2)}'),
-        pw.Divider(thickness: 1.5),
-        _line('TOTAL', '$currency ${bill.totalAmount.toStringAsFixed(2)}', bold: true),
-        pw.SizedBox(height: 16),
-        pw.Center(child: pw.Text(AppConfig.receiptFooter)),
-      ],
-    ));
-
+    final db = DatabaseHelper.instance;
+    final size =
+        paperSize ??
+        await db.getSetting('receipt_paper_size', defaultValue: '80');
+    final language = await db.getSetting('language', defaultValue: 'ar');
+    final bytes = await buildBill(
+      bill,
+      paperSize: size,
+      languageCode: language,
+    );
+    // Android's existing system print preview, no Bluetooth/USB transport added.
     await Printing.layoutPdf(
-      onLayout: (format) async => pdf.save(),
+      onLayout: (_) async => bytes,
+      format: pageFormatFor(size),
+      dynamicLayout: false,
       name: '${bill.billNumber}.pdf',
     );
   }
@@ -73,12 +150,28 @@ class PdfService {
       pw.Padding(
         padding: const pw.EdgeInsets.symmetric(vertical: 2),
         child: pw.Row(
-          mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: pw.CrossAxisAlignment.start,
           children: [
-            pw.Text(label, style: pw.TextStyle(
-              fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal)),
-            pw.Text(value, style: pw.TextStyle(
-              fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal)),
+            pw.Expanded(
+              flex: 4,
+              child: pw.Text(
+                label,
+                style: pw.TextStyle(
+                  fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal,
+                ),
+              ),
+            ),
+            pw.SizedBox(width: 4),
+            pw.Expanded(
+              flex: 6,
+              child: pw.Text(
+                value,
+                textAlign: pw.TextAlign.end,
+                style: pw.TextStyle(
+                  fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal,
+                ),
+              ),
+            ),
           ],
         ),
       );

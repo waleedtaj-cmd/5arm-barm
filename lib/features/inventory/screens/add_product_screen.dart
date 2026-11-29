@@ -1,355 +1,204 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mobile_scanner/mobile_scanner.dart';
 import '../providers/inventory_provider.dart';
 import '../../../models/product.dart';
-import '../../../core/config/app_config.dart';
+import '../../../core/l10n/app_strings.dart';
+import '../../../core/utils/number_input.dart';
+import '../../../shared/widgets/barcode_scanner_screen.dart';
+import '../../../shared/widgets/pos_widgets.dart';
 
 class AddProductScreen extends ConsumerStatefulWidget {
   final Product? existingProduct;
   const AddProductScreen({super.key, this.existingProduct});
-
   @override
   ConsumerState<AddProductScreen> createState() => _AddProductScreenState();
 }
 
 class _AddProductScreenState extends ConsumerState<AddProductScreen> {
-  final _formKey = GlobalKey<FormState>();
-  final _barcodeController = TextEditingController();
-  final _nameController = TextEditingController();
-  final _priceController = TextEditingController();
-  final _costPriceController = TextEditingController();
-  final _categoryController = TextEditingController(text: 'General');
-  final _quantityController = TextEditingController();
-
-  MobileScannerController? _scannerController;
-  bool _isScanning = false;
-  bool _isSaving = false;
-
-  bool get isEditing => widget.existingProduct != null;
-
+  final _form = GlobalKey<FormState>();
+  final _barcode = TextEditingController();
+  final _name = TextEditingController();
+  final _price = TextEditingController();
+  final _cost = TextEditingController();
+  final _category = TextEditingController();
+  final _quantity = TextEditingController();
+  bool _saving = false;
+  bool get _editing => widget.existingProduct != null;
   @override
   void initState() {
     super.initState();
-    if (isEditing) {
-      final p = widget.existingProduct!;
-      _barcodeController.text = p.barcode;
-      _nameController.text = p.name;
-      _priceController.text = p.price.toString();
-      _costPriceController.text = p.costPrice.toString();
-      _categoryController.text = p.category;
-      _quantityController.text = p.quantity.toString();
+    final p = widget.existingProduct;
+    if (p != null) {
+      _barcode.text = p.barcode;
+      _name.text = p.name;
+      _price.text = '${p.price}';
+      _cost.text = '${p.costPrice}';
+      _category.text = p.category == 'General' ? '' : p.category;
+      _quantity.text = '${p.quantity}';
     }
   }
 
   @override
   void dispose() {
-    _scannerController?.dispose();
-    _barcodeController.dispose();
-    _nameController.dispose();
-    _priceController.dispose();
-    _costPriceController.dispose();
-    _categoryController.dispose();
-    _quantityController.dispose();
+    for (final c in [_barcode, _name, _price, _cost, _category, _quantity]) {
+      c.dispose();
+    }
     super.dispose();
   }
 
-  void _toggleScanner() {
-    if (_isScanning) {
-      _scannerController?.dispose();
-      _scannerController = null;
-      setState(() => _isScanning = false);
-    } else {
-      _scannerController = MobileScannerController(
-        detectionSpeed: DetectionSpeed.noDuplicates,
-        facing: CameraFacing.back,
-        torchEnabled: false,
-      );
-      setState(() => _isScanning = true);
+  String? _number(String? raw, {bool integer = false, bool optional = false}) {
+    final value = normalizeNumber(raw ?? '');
+    if (value.isEmpty) {
+      return optional ? null : context.tr('required');
     }
-  }
-
-  void _onBarcodeDetected(BarcodeCapture capture) {
-    final barcode = capture.barcodes.firstOrNull?.rawValue;
-    if (barcode != null && barcode.isNotEmpty) {
-      _scannerController?.dispose();
-      _scannerController = null;
-      setState(() {
-        _barcodeController.text = barcode;
-        _isScanning = false;
-      });
-    }
+    final n = integer ? int.tryParse(value) : double.tryParse(value);
+    return n == null || !n.isFinite || n < 0 ? context.tr('validNumber') : null;
   }
 
   Future<void> _save() async {
-    if (!_formKey.currentState!.validate() || _isSaving) return;
-    setState(() => _isSaving = true);
+    if (_saving || !_form.currentState!.validate()) {
+      return;
+    }
+    setState(() => _saving = true);
     try {
       final product = Product(
         id: widget.existingProduct?.id,
-        barcode: _barcodeController.text.trim(),
-        name: _nameController.text.trim(),
-        price: double.parse(_priceController.text.trim()),
-        costPrice: double.tryParse(_costPriceController.text.trim()) ?? 0,
-        category: _categoryController.text.trim().isEmpty ? 'General' : _categoryController.text.trim(),
-        quantity: int.parse(_quantityController.text.trim()),
+        barcode: _barcode.text.trim(),
+        name: _name.text.trim(),
+        price: double.parse(normalizeNumber(_price.text)),
+        costPrice: double.tryParse(normalizeNumber(_cost.text)) ?? 0,
+        category: _category.text.trim().isEmpty
+            ? 'General'
+            : _category.text.trim(),
+        quantity: int.parse(normalizeNumber(_quantity.text)),
       );
-      if (isEditing) {
+      if (_editing) {
         await ref.read(inventoryProvider.notifier).updateProduct(product);
       } else {
         await ref.read(inventoryProvider.notifier).addProduct(product);
       }
-      if (mounted) Navigator.pop(context);
-    } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not save product: $error'), backgroundColor: Colors.red),
-        );
+        Navigator.pop(context);
+      }
+    } catch (_) {
+      if (mounted) {
+        showMessage(context, context.tr('error'));
       }
     } finally {
-      if (mounted) setState(() => _isSaving = false);
+      if (mounted) {
+        setState(() => _saving = false);
+      }
     }
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(isEditing ? 'Edit Product' : 'Add Product')),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      title: Text(context.tr(_editing ? 'editProduct' : 'addProduct')),
+    ),
+    body: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 680),
         child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          key: _form,
+          child: ListView(
+            padding: const EdgeInsets.all(16),
             children: [
-              // ── Barcode field ──────────────────────────
-              const Text(
-                'Barcode',
-                style: TextStyle(fontWeight: FontWeight.w600),
-              ),
-              const SizedBox(height: 6),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextFormField(
-                      controller: _barcodeController,
-                      decoration: InputDecoration(
-                        hintText: 'Scan or type barcode',
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        prefixIcon: const Icon(Icons.qr_code),
-                      ),
-                      validator: (v) =>
-                          v == null || v.isEmpty ? 'Required' : null,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF2563EB),
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 14,
-                        horizontal: 12,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                    onPressed: _toggleScanner,
-                    child: Icon(
-                      _isScanning ? Icons.close : Icons.qr_code_scanner,
-                    ),
-                  ),
-                ],
-              ),
-
-              // ── Scanner view ──────────────────────────
-              if (_isScanning) ...[
-                const SizedBox(height: 12),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: SizedBox(
-                    height: 220,
-                    child: _scannerController == null
-                        ? const Center(child: CircularProgressIndicator())
-                        : MobileScanner(
-                            controller: _scannerController!,
-                            onDetect: _onBarcodeDetected,
-                            errorBuilder: (context, error) {
-                              return Container(
-                                color: Colors.black,
-                                child: Center(
-                                  child: Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      const Icon(
-                                        Icons.error,
-                                        color: Colors.red,
-                                        size: 40,
-                                      ),
-                                      const SizedBox(height: 8),
-                                      Text(
-                                        error.errorDetails?.message ??
-                                            'Camera error. Check permissions.',
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 13,
-                                        ),
-                                        textAlign: TextAlign.center,
-                                      ),
-                                      const SizedBox(height: 12),
-                                      ElevatedButton(
-                                        onPressed: () {
-                                          _scannerController?.dispose();
-                                          _scannerController =
-                                              MobileScannerController(
-                                                detectionSpeed:
-                                                    DetectionSpeed.noDuplicates,
-                                                facing: CameraFacing.back,
-                                              );
-                                          setState(() {});
-                                        },
-                                        child: const Text('Retry'),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                const Center(
-                  child: Text(
-                    'Point camera at barcode',
-                    style: TextStyle(color: Colors.grey),
-                  ),
-                ),
-              ],
-
-              const SizedBox(height: 16),
-
-              // ── Name field ────────────────────────────
-              const Text(
-                'Product Name',
-                style: TextStyle(fontWeight: FontWeight.w600),
-              ),
-              const SizedBox(height: 6),
               TextFormField(
-                controller: _nameController,
+                controller: _barcode,
+                enabled: !_saving,
+                textDirection: TextDirection.ltr,
                 decoration: InputDecoration(
-                  hintText: 'e.g. Coca Cola 500ml',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  prefixIcon: const Icon(Icons.label),
-                ),
-                validator: (v) => v == null || v.isEmpty ? 'Required' : null,
-              ),
-
-              const SizedBox(height: 16),
-
-              const Text('Cost price (optional)', style: TextStyle(fontWeight: FontWeight.w600)),
-              const SizedBox(height: 6),
-              TextFormField(controller: _costPriceController, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(hintText: '0.00'), validator: (v) { if (v == null || v.trim().isEmpty) return null; final n = double.tryParse(v); return n == null || n < 0 ? 'Enter a valid cost' : null; }),
-              const SizedBox(height: 16),
-              const Text('Category', style: TextStyle(fontWeight: FontWeight.w600)),
-              const SizedBox(height: 6),
-              TextFormField(controller: _categoryController, decoration: const InputDecoration(hintText: 'e.g. Grocery')),
-              const SizedBox(height: 16),
-              // ── Price & Quantity ──────────────────────
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Price (${AppConfig.currencyCode})',
-                          style: TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                        const SizedBox(height: 6),
-                        TextFormField(
-                          controller: _priceController,
-                          keyboardType: TextInputType.number,
-                          decoration: InputDecoration(
-                            hintText: '0.00',
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            prefixIcon: const Icon(Icons.currency_rupee),
-                          ),
-                          validator: (v) {
-                            if (v == null || v.isEmpty) return 'Required';
-                            if (double.tryParse(v) == null || double.parse(v) < 0) return 'Enter a valid price';
-                            return null;
+                  labelText: context.tr('barcode'),
+                  hintText: context.tr('scanType'),
+                  suffixIcon: IconButton(
+                    tooltip: context.tr('scan'),
+                    onPressed: _saving
+                        ? null
+                        : () async {
+                            final barcode = await Navigator.push<String>(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const BarcodeScannerScreen(),
+                              ),
+                            );
+                            if (mounted && barcode != null) {
+                              _barcode.text = barcode;
+                            }
                           },
-                        ),
-                      ],
-                    ),
+                    icon: const Icon(Icons.qr_code_scanner),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Quantity',
-                          style: TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                        const SizedBox(height: 6),
-                        TextFormField(
-                          controller: _quantityController,
-                          keyboardType: TextInputType.number,
-                          decoration: InputDecoration(
-                            hintText: '0',
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            prefixIcon: const Icon(Icons.numbers),
-                          ),
-                          validator: (v) {
-                            if (v == null || v.isEmpty) return 'Required';
-                            if (int.tryParse(v) == null || int.parse(v) < 0) return 'Enter a valid quantity';
-                            return null;
-                          },
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 32),
-
-              // ── Save button ───────────────────────────
-              SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF2563EB),
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  onPressed: _isSaving ? null : _save,
-                  child: _isSaving
-                      ? const CircularProgressIndicator(color: Colors.white)
-                      : Text(
-                          isEditing ? 'Update Product' : 'Save Product',
-                          style: const TextStyle(fontSize: 16),
-                        ),
                 ),
+                validator: (v) => v == null || v.trim().isEmpty
+                    ? context.tr('required')
+                    : null,
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _name,
+                enabled: !_saving,
+                decoration: InputDecoration(
+                  labelText: context.tr('name'),
+                  prefixIcon: const Icon(Icons.label_outline),
+                ),
+                validator: (v) => v == null || v.trim().isEmpty
+                    ? context.tr('required')
+                    : null,
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _category,
+                enabled: !_saving,
+                decoration: InputDecoration(
+                  labelText: context.tr('category'),
+                  hintText: context.tr('general'),
+                  prefixIcon: const Icon(Icons.category_outlined),
+                ),
+              ),
+              SectionTitle(context.tr('price')),
+              TextFormField(
+                controller: _price,
+                enabled: !_saving,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: InputDecoration(labelText: context.tr('price')),
+                validator: (v) => _number(v),
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _cost,
+                enabled: !_saving,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: InputDecoration(labelText: context.tr('cost')),
+                validator: (v) => _number(v, optional: true),
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _quantity,
+                enabled: !_saving,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(labelText: context.tr('quantity')),
+                validator: (v) => _number(v, integer: true),
+              ),
+              const SizedBox(height: 24),
+              FilledButton.icon(
+                onPressed: _saving ? null : _save,
+                icon: _saving
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.check),
+                label: Text(context.tr(_editing ? 'update' : 'save')),
               ),
             ],
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
 }

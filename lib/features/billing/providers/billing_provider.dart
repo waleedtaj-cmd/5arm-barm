@@ -3,102 +3,115 @@ import '../../../models/bill.dart';
 import '../../../models/product.dart';
 import '../../../core/database/database_helper.dart';
 
-class CartNotifier extends Notifier<List<BillItem>> {
-  // tracks available stock per barcode
-  final Map<String, int> _stockMap = {};
+final productLookupProvider = Provider<Future<Product?> Function(String)>(
+  (ref) => DatabaseHelper.instance.getProductByBarcode,
+);
 
+class CartNotifier extends Notifier<List<BillItem>> {
+  final Map<String, int> _stockMap = {};
+  bool _locked = false;
+  int _generation = 0;
+  void setLocked(bool value) => _locked = value;
   @override
   List<BillItem> build() => [];
 
   Future<bool> addItem(Product product) async {
-    // fetch fresh stock from DB
-    final fresh = await DatabaseHelper.instance.getProductByBarcode(product.barcode);
-    final availableStock = fresh?.quantity ?? product.quantity;
-
-    // how many already in cart
-    final existing = state.indexWhere((i) => i.barcode == product.barcode);
-    final inCart = existing != -1 ? state[existing].quantity : 0;
-
-    if (inCart >= availableStock) {
-      // already at stock limit
+    final generation = _generation;
+    final fresh = await ref.read(productLookupProvider)(product.barcode);
+    // A deleted product must not be reintroduced from a stale catalog card.
+    if (_locked || generation != _generation) {
       return false;
     }
-
-    // store available stock for this product
-    _stockMap[product.barcode] = availableStock;
-
-    if (existing != -1) {
-      final updated = List<BillItem>.from(state);
-      updated[existing].quantity += 1;
-      state = updated;
-    } else {
+    _stockMap[product.barcode] = fresh?.quantity ?? 0;
+    if (fresh == null) {
+      state = [...state];
+      return false;
+    }
+    final index = state.indexWhere((i) => i.barcode == product.barcode);
+    final quantity = index < 0 ? 0 : state[index].quantity;
+    if (quantity >= fresh.quantity) {
+      // Publish refreshed stock even though the requested increase was rejected.
+      state = [...state];
+      return false;
+    }
+    if (index < 0) {
       state = [
         ...state,
         BillItem(
-          barcode: product.barcode,
-          name: product.name,
-          price: product.price,
-          costPrice: product.costPrice,
+          barcode: fresh.barcode,
+          name: fresh.name,
+          price: fresh.price,
+          costPrice: fresh.costPrice,
           quantity: 1,
         ),
+      ];
+    } else {
+      state = [
+        for (var i = 0; i < state.length; i++)
+          i == index ? _withQuantity(state[i], quantity + 1) : state[i],
       ];
     }
     return true;
   }
 
-  // returns false if already at stock limit
-  bool incrementItem(String barcode) {
-    final index = state.indexWhere((i) => i.barcode == barcode);
-    if (index == -1) return false;
-
-    final currentQty = state[index].quantity;
-    final availableStock = _stockMap[barcode] ?? 0;
-
-    if (currentQty >= availableStock) return false;
-
-    final updated = List<BillItem>.from(state);
-    updated[index].quantity += 1;
-    state = updated;
-    return true;
+  Future<bool> incrementItem(String barcode) async {
+    final item = state.where((i) => i.barcode == barcode).firstOrNull;
+    if (item == null) {
+      return false;
+    }
+    return addItem(
+      Product(
+        barcode: item.barcode,
+        name: item.name,
+        price: item.price,
+        quantity: 0,
+      ),
+    );
   }
 
-  void decrementItem(String barcode) {
-    final updated = List<BillItem>.from(state);
-    final index = updated.indexWhere((i) => i.barcode == barcode);
-    if (index == -1) return;
+  BillItem _withQuantity(BillItem item, int quantity) => BillItem(
+    barcode: item.barcode,
+    name: item.name,
+    price: item.price,
+    costPrice: item.costPrice,
+    quantity: quantity,
+  );
 
-    if (updated[index].quantity <= 1) {
-      updated.removeAt(index);
-      _stockMap.remove(barcode);
-    } else {
-      updated[index].quantity -= 1;
+  void decrementItem(String barcode) {
+    final item = state.where((i) => i.barcode == barcode).firstOrNull;
+    if (item == null) {
+      return;
     }
-    state = updated;
+    if (item.quantity <= 1) {
+      removeItem(barcode);
+      return;
+    }
+    state = [
+      for (final i in state)
+        i.barcode == barcode ? _withQuantity(i, i.quantity - 1) : i,
+    ];
   }
 
   void removeItem(String barcode) {
+    _generation++;
     _stockMap.remove(barcode);
     state = state.where((i) => i.barcode != barcode).toList();
   }
 
   void clearCart() {
+    _generation++;
     _stockMap.clear();
     state = [];
   }
 
   int availableStock(String barcode) => _stockMap[barcode] ?? 0;
-
-  int inCartQty(String barcode) {
-    final item = state.where((i) => i.barcode == barcode).firstOrNull;
-    return item?.quantity ?? 0;
-  }
+  int inCartQty(String barcode) =>
+      state.where((i) => i.barcode == barcode).firstOrNull?.quantity ?? 0;
 }
 
 final cartProvider = NotifierProvider<CartNotifier, List<BillItem>>(
   CartNotifier.new,
 );
-
-final cartTotalProvider = Provider<double>((ref) {
-  final items = ref.watch(cartProvider);
-  return items.fold(0, (sum, item) => sum + item.subtotal);
-});
+final cartTotalProvider = Provider<double>(
+  (ref) => ref.watch(cartProvider).fold(0, (sum, item) => sum + item.subtotal),
+);

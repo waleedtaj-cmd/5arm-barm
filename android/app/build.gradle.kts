@@ -1,5 +1,7 @@
 plugins {
     id("com.android.application")
+    // Built-in Kotlin is disabled in gradle.properties; apply KGP explicitly.
+    id("org.jetbrains.kotlin.android")
     id("dev.flutter.flutter-gradle-plugin")
 }
 
