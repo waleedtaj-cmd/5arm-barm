@@ -1,27 +1,27 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:store_desk/core/l10n/app_strings.dart';
-import 'package:store_desk/core/providers/app_providers.dart';
-import 'package:store_desk/core/theme/app_theme.dart';
-import 'package:store_desk/core/utils/number_input.dart';
-import 'package:store_desk/features/billing/providers/billing_provider.dart';
-import 'package:store_desk/features/billing/widgets/payment_dialog.dart';
-import 'package:store_desk/features/billing/widgets/product_catalog.dart';
-import 'package:store_desk/features/dashboard/providers/dashboard_provider.dart';
-import 'package:store_desk/features/inventory/providers/inventory_provider.dart';
-import 'package:store_desk/features/bills/providers/bills_provider.dart';
-import 'package:store_desk/features/bills/screens/bills_history_screen.dart';
-import 'package:store_desk/models/bill.dart';
-import 'package:store_desk/models/product.dart';
-import 'package:store_desk/main.dart';
+import 'package:flow_till/core/l10n/app_strings.dart';
+import 'package:flow_till/core/providers/app_providers.dart';
+import 'package:flow_till/core/theme/app_theme.dart';
+import 'package:flow_till/core/utils/number_input.dart';
+import 'package:flow_till/features/billing/providers/billing_provider.dart';
+import 'package:flow_till/features/billing/widgets/payment_dialog.dart';
+import 'package:flow_till/features/billing/widgets/product_catalog.dart';
+import 'package:flow_till/features/dashboard/providers/dashboard_provider.dart';
+import 'package:flow_till/features/inventory/providers/inventory_provider.dart';
+import 'package:flow_till/features/bills/providers/bills_provider.dart';
+import 'package:flow_till/features/bills/screens/bills_history_screen.dart';
+import 'package:flow_till/models/bill.dart';
+import 'package:flow_till/models/product.dart';
+import 'package:flow_till/main.dart';
 
 Product product({int stock = 3}) => Product(
   barcode: '123',
-  name: 'شاي',
+  name: 'Tea',
   price: 20,
   costPrice: 10,
-  category: 'مشروبات',
+  category: 'Drinks',
   quantity: stock,
 );
 
@@ -39,28 +39,25 @@ class _Bills extends BillsNotifier {
   Future<List<Bill>> build() async => bills;
 }
 
-Widget host(Widget child, {String language = 'ar'}) => MaterialApp(
-  locale: Locale(language),
-  supportedLocales: const [Locale('ar'), Locale('en')],
+Widget host(Widget child) => MaterialApp(
+  locale: const Locale('en'),
+  supportedLocales: const [Locale('en')],
   localizationsDelegates: GlobalMaterialLocalizations.delegates,
   theme: buildAppTheme(Brightness.light),
   home: Scaffold(body: child),
 );
 
 void main() {
-  test('Arabic and English translation keys match', () {
-    expect(AppStrings.ar.keys.toSet(), AppStrings.en.keys.toSet());
-    expect(AppStrings.ar.values.every((s) => s.isNotEmpty), isTrue);
-    expect(const AppStrings('ar').payment('Bank transfer'), 'تحويل بنكي');
-    expect(const AppStrings('ar').category('General'), 'عام');
+  test('English strings are present and payment/category helpers work', () {
+    expect(AppStrings.en.values.every((s) => s.isNotEmpty), isTrue);
+    expect(const AppStrings().payment('Bank transfer'), 'Bank transfer');
+    expect(const AppStrings().category('General'), 'General');
+    expect(const AppStrings().get('billing'), 'Sell');
   });
-  test(
-    'Arabic numeric keyboards normalize without modifying storage format',
-    () {
-      expect(normalizeNumber(' ١٢٫٥٠ '), '12.50');
-      expect(normalizeNumber('۱۲.۵'), '12.5');
-    },
-  );
+  test('numeric input trims and removes thousands separators', () {
+    expect(normalizeNumber(' 12.50 '), '12.50');
+    expect(normalizeNumber('1,234.5'), '1234.5');
+  });
   group('Cart stock and immutable updates', () {
     late ProviderContainer container;
     Product? fresh;
@@ -151,7 +148,7 @@ void main() {
       final p = product();
       final other = Product(
         barcode: 'out',
-        name: 'نافد',
+        name: 'Sold out item',
         price: 2,
         quantity: 0,
       );
@@ -164,8 +161,8 @@ void main() {
             price: p.price,
             quantity: 2,
           ),
-          BillItem(barcode: 'out', name: 'نافد', price: 2, quantity: 10),
-          BillItem(barcode: 'deleted', name: 'محذوف', price: 2, quantity: 20),
+          BillItem(barcode: 'out', name: 'Sold out item', price: 2, quantity: 10),
+          BillItem(barcode: 'deleted', name: 'Deleted item', price: 2, quantity: 20),
         ],
         totalAmount: 100,
         createdAt: DateTime(2026),
@@ -185,7 +182,7 @@ void main() {
     },
   );
   testWidgets(
-    'catalog supports Arabic RTL, search, one-tap add and sold-out disabling',
+    'catalog supports search, one-tap add and sold-out disabling',
     (tester) async {
       final tapped = <String>[];
       await tester.pumpWidget(
@@ -194,7 +191,7 @@ void main() {
             inventoryProvider.overrideWith(
               () => _Inventory([
                 product(),
-                Product(barcode: '0', name: 'نافد', price: 1, quantity: 0),
+                Product(barcode: '0', name: 'Sold out item', price: 1, quantity: 0),
               ]),
             ),
             billsProvider.overrideWith(() => _Bills([])),
@@ -212,21 +209,21 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         Directionality.of(tester.element(find.byType(ProductCatalog))),
-        TextDirection.rtl,
+        TextDirection.ltr,
       );
-      await tester.tap(find.text('شاي'));
+      await tester.tap(find.text('Tea'));
       await tester.pump();
       expect(tapped, ['123']);
-      await tester.tap(find.text('نافد'));
+      await tester.tap(find.text('Sold out item'));
       await tester.pump();
       expect(tapped, ['123']);
       await tester.enterText(find.byType(TextField), '123');
       await tester.pumpAndSettle();
-      expect(find.text('شاي'), findsOneWidget);
-      expect(find.text('نافد'), findsNothing);
+      expect(find.text('Tea'), findsOneWidget);
+      expect(find.text('Sold out item'), findsNothing);
       await tester.enterText(find.byType(TextField), 'missing');
       await tester.pumpAndSettle();
-      expect(find.text('لا توجد نتائج مطابقة'), findsOneWidget);
+      expect(find.text('No matching results'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -235,100 +232,94 @@ void main() {
     (tester) async {
       await tester.pumpWidget(host(const PaymentDialog(subtotal: 100)));
       await tester.enterText(find.byType(TextField), '150');
-      await tester.tap(find.text('تأكيد'));
+      await tester.tap(find.text('Confirm'));
       await tester.pump();
       expect(
-        find.text(const AppStrings('ar').get('invalidDiscount')),
+        find.text(const AppStrings().get('invalidDiscount')),
         findsOneWidget,
       );
-      await tester.enterText(find.byType(TextField), '١٠');
+      await tester.enterText(find.byType(TextField), '10');
       await tester.pumpAndSettle();
       expect(
-        find.text('الإجمالي: ج.م 90.00'),
+        find.text('Total: \$90.00'),
         findsOneWidget,
         reason:
             'Rendered payment text: ${tester.widgetList<Text>(find.byType(Text)).map((t) => t.data).toList()}',
       );
     },
   );
-  for (final language in ['ar', 'en']) {
-    testWidgets('receipt list and details preserve LTR numbers in $language', (
-      tester,
-    ) async {
-      final bill = Bill(
-        billNumber: 'BILL-LTR12345',
-        items: [
-          BillItem(barcode: '123', name: 'شاي Tea', price: 20, quantity: 1),
+  testWidgets('receipt list and details preserve LTR numbers', (tester) async {
+    final bill = Bill(
+      billNumber: 'BILL-LTR12345',
+      items: [
+        BillItem(barcode: '123', name: 'Tea', price: 20, quantity: 1),
+      ],
+      totalAmount: 20,
+      createdAt: DateTime(2026, 11, 28, 12),
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          billsProvider.overrideWith(() => _Bills([bill])),
         ],
-        totalAmount: 20,
-        createdAt: DateTime(2026, 11, 28, 12),
-      );
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            billsProvider.overrideWith(() => _Bills([bill])),
-          ],
-          child: host(const BillsHistoryScreen(), language: language),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(
-        tester.widget<Text>(find.text(bill.billNumber)).textDirection,
-        TextDirection.ltr,
-      );
-      expect(tester.takeException(), isNull);
-      await tester.tap(find.text(bill.billNumber));
-      await tester.pumpAndSettle();
-      expect(find.byType(BillDetailScreen), findsOneWidget);
-      expect(
-        tester.widget<Text>(find.text(bill.billNumber)).textDirection,
-        TextDirection.ltr,
-      );
-      expect(tester.takeException(), isNull);
-    });
-  }
-  for (final language in ['ar', 'en']) {
-    for (final brightness in [Brightness.light, Brightness.dark]) {
-      testWidgets(
-        'phone shell $language $brightness has translated navigation and no overflow',
-        (tester) async {
-          tester.view.physicalSize = const Size(360, 800);
-          tester.view.devicePixelRatio = 1;
-          addTearDown(tester.view.resetPhysicalSize);
-          addTearDown(tester.view.resetDevicePixelRatio);
-          await tester.pumpWidget(
-            ProviderScope(
-              overrides: [
-                localeProvider.overrideWith((ref) => Locale(language)),
-                themeModeProvider.overrideWith(
-                  (ref) => brightness == Brightness.light
-                      ? ThemeMode.light
-                      : ThemeMode.dark,
-                ),
-                inventoryProvider.overrideWith(() => _Inventory([])),
-                billsProvider.overrideWith(() => _Bills([])),
-                dashboardSummaryProvider.overrideWith(
-                  (ref) async => {
-                    'sales': 0,
-                    'bills': 0,
-                    'profit': 0,
-                    'lowStock': 0,
-                    'outOfStock': 0,
-                  },
-                ),
-              ],
-              child: const MyApp(),
-            ),
-          );
-          await tester.pumpAndSettle();
-          expect(find.byType(NavigationBar), findsOneWidget);
-          expect(
-            find.text(AppStrings(language).get('billing')),
-            findsOneWidget,
-          );
-          expect(tester.takeException(), isNull);
-        },
-      );
-    }
+        child: host(const BillsHistoryScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<Text>(find.text(bill.billNumber)).textDirection,
+      TextDirection.ltr,
+    );
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text(bill.billNumber));
+    await tester.pumpAndSettle();
+    expect(find.byType(BillDetailScreen), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.text(bill.billNumber)).textDirection,
+      TextDirection.ltr,
+    );
+    expect(tester.takeException(), isNull);
+  });
+  for (final brightness in [Brightness.light, Brightness.dark]) {
+    testWidgets(
+      'phone shell en $brightness has translated navigation and no overflow',
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 800);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              localeProvider.overrideWith((ref) => const Locale('en')),
+              themeModeProvider.overrideWith(
+                (ref) => brightness == Brightness.light
+                    ? ThemeMode.light
+                    : ThemeMode.dark,
+              ),
+              inventoryProvider.overrideWith(() => _Inventory([])),
+              billsProvider.overrideWith(() => _Bills([])),
+              dashboardSummaryProvider.overrideWith(
+                (ref) async => {
+                  'sales': 0,
+                  'bills': 0,
+                  'profit': 0,
+                  'lowStock': 0,
+                  'outOfStock': 0,
+                },
+              ),
+            ],
+            child: const MyApp(),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(NavigationBar), findsOneWidget);
+        expect(
+          find.text(const AppStrings().get('billing')),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
   }
 }

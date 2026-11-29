@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:store_desk/models/product.dart';
-import 'package:store_desk/models/bill.dart';
+import 'package:flow_till/models/product.dart';
+import 'package:flow_till/models/bill.dart';
 
 void main() {
   group('Product persistence model', () {

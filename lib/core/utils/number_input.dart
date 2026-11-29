@@ -1,10 +1,5 @@
-/// Accept both Arabic-Indic keyboards without changing persisted number formats.
+/// Normalize numeric input for English keyboards.
+/// Trims whitespace and removes thousands separators.
 String normalizeNumber(String value) {
-  const arabic = '٠١٢٣٤٥٦٧٨٩';
-  const persian = '۰۱۲۳۴۵۶۷۸۹';
-  var result = value.trim().replaceAll('٫', '.');
-  for (var i = 0; i < 10; i++) {
-    result = result.replaceAll(arabic[i], '$i').replaceAll(persian[i], '$i');
-  }
-  return result;
+  return value.trim().replaceAll(',', '');
 }

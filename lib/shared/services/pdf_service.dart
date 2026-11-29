@@ -20,16 +20,11 @@ class PdfService {
   static Future<Uint8List> buildBill(
     Bill bill, {
     String paperSize = '80',
-    String languageCode = 'ar',
+    // Kept for backward compatibility; Flow Till is English-only.
+    String languageCode = 'en',
   }) async {
-    final strings = AppStrings(languageCode);
+    const strings = AppStrings();
     // Load named assets directly: no positional list indexing in the receipt path.
-    final arabic = pw.Font.ttf(
-      await rootBundle.load('assets/fonts/NotoSansArabic-Regular.ttf'),
-    );
-    final arabicBold = pw.Font.ttf(
-      await rootBundle.load('assets/fonts/NotoSansArabic-Bold.ttf'),
-    );
     final latin = pw.Font.ttf(
       await rootBundle.load('assets/fonts/NotoSans-Regular.ttf'),
     );
@@ -39,11 +34,7 @@ class PdfService {
     final pdf = pw.Document();
     final narrow = paperSize == '58';
     final fontSize = narrow ? 9.0 : 11.0;
-    final theme = pw.ThemeData.withFont(
-      base: strings.isArabic ? arabic : latin,
-      bold: strings.isArabic ? arabicBold : latinBold,
-      fontFallback: [arabic, latin],
-    );
+    final theme = pw.ThemeData.withFont(base: latin, bold: latinBold);
     final dateText = DateFormat('yyyy-MM-dd HH:mm').format(bill.createdAt);
     pdf.addPage(
       pw.MultiPage(
@@ -54,9 +45,7 @@ class PdfService {
         theme: theme.copyWith(
           defaultTextStyle: theme.defaultTextStyle.copyWith(fontSize: fontSize),
         ),
-        textDirection: strings.isArabic
-            ? pw.TextDirection.rtl
-            : pw.TextDirection.ltr,
+        textDirection: pw.TextDirection.ltr,
         maxPages: 1000,
         build: (context) => [
           pw.Center(
@@ -131,12 +120,7 @@ class PdfService {
     final size =
         paperSize ??
         await db.getSetting('receipt_paper_size', defaultValue: '80');
-    final language = await db.getSetting('language', defaultValue: 'ar');
-    final bytes = await buildBill(
-      bill,
-      paperSize: size,
-      languageCode: language,
-    );
+    final bytes = await buildBill(bill, paperSize: size);
     // Android's existing system print preview, no Bluetooth/USB transport added.
     await Printing.layoutPdf(
       onLayout: (_) async => bytes,

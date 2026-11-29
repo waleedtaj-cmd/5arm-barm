@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "com.storedesk.pos"
+    namespace = "com.flowtill.pos"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -16,7 +16,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.storedesk.pos"
+        applicationId = "com.flowtill.pos"
         minSdk = flutter.minSdkVersion  // ← change from flutter.minSdkVersion to 21
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode

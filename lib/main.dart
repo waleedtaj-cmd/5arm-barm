@@ -14,12 +14,11 @@ import 'features/bills/screens/bills_history_screen.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Existing settings table only: no schema change or online service.
-  var language = 'ar';
+  // Flow Till is English-only; language is fixed to English.
   var paper = '80';
   var theme = ThemeMode.system;
   try {
     final db = DatabaseHelper.instance;
-    language = await db.getSetting('language', defaultValue: 'ar');
     paper = await db.getSetting('receipt_paper_size', defaultValue: '80');
     final storedTheme = await db.getSetting('theme', defaultValue: 'system');
     theme = ThemeMode.values.firstWhere(
@@ -32,9 +31,7 @@ Future<void> main() async {
   runApp(
     ProviderScope(
       overrides: [
-        localeProvider.overrideWith(
-          (ref) => Locale(language == 'en' ? 'en' : 'ar'),
-        ),
+        localeProvider.overrideWith((ref) => const Locale('en')),
         receiptPaperSizeProvider.overrideWith(
           (ref) => ['58', '80', 'A4'].contains(paper) ? paper : '80',
         ),
@@ -50,7 +47,7 @@ class MyApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => MaterialApp(
     locale: ref.watch(localeProvider),
-    supportedLocales: const [Locale('ar'), Locale('en')],
+    supportedLocales: const [Locale('en')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
     title: AppConfig.appName,
     debugShowCheckedModeBanner: false,

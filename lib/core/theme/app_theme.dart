@@ -9,8 +9,7 @@ ThemeData buildAppTheme(Brightness brightness) {
   return ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
-    fontFamily: 'NotoSansArabic',
-    fontFamilyFallback: const ['NotoSans'],
+    fontFamily: 'NotoSans',
     scaffoldBackgroundColor: brightness == Brightness.light
         ? const Color(0xFFF4F7FA)
         : const Color(0xFF10191D),

@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf/pdf.dart';
-import 'package:store_desk/shared/services/pdf_service.dart';
-import 'package:store_desk/models/bill.dart';
+import 'package:flow_till/shared/services/pdf_service.dart';
+import 'package:flow_till/models/bill.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -17,37 +17,34 @@ void main() {
     expect(PdfService.pageFormatFor('A4').width, PdfPageFormat.a4.width);
     expect(PdfService.pageFormatFor('58').height.isFinite, isTrue);
   });
-  for (final language in ['ar', 'en']) {
-    for (final size in ['58', '80', 'A4']) {
-      test(
-        'offline mixed Arabic/Latin receipt generation $language $size',
-        () async {
-          final bill = Bill(
-            billNumber: 'BILL-12345678',
-            items: List.generate(
-              60,
-              (i) => BillItem(
-                barcode: '$i',
-                name: 'شاي بالنعناع Tea $i',
-                price: 20,
-                costPrice: 10,
-                quantity: 2,
-              ),
+  for (final size in ['58', '80', 'A4']) {
+    test(
+      'offline receipt generation $size',
+      () async {
+        final bill = Bill(
+          billNumber: 'BILL-12345678',
+          items: List.generate(
+            60,
+            (i) => BillItem(
+              barcode: '$i',
+              name: 'Tea $i',
+              price: 20,
+              costPrice: 10,
+              quantity: 2,
             ),
-            discountAmount: 10,
-            taxAmount: 0,
-            totalAmount: 2390,
-            createdAt: DateTime(2026, 11, 28),
-          );
-          final bytes = await PdfService.buildBill(
-            bill,
-            paperSize: size,
-            languageCode: language,
-          );
-          expect(String.fromCharCodes(bytes.take(5)), '%PDF-');
-          expect(bytes.length, greaterThan(1000));
-        },
-      );
-    }
+          ),
+          discountAmount: 10,
+          taxAmount: 0,
+          totalAmount: 2390,
+          createdAt: DateTime(2026, 11, 28),
+        );
+        final bytes = await PdfService.buildBill(
+          bill,
+          paperSize: size,
+        );
+        expect(String.fromCharCodes(bytes.take(5)), '%PDF-');
+        expect(bytes.length, greaterThan(1000));
+      },
+    );
   }
 }

@@ -123,36 +123,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   padding: const EdgeInsets.all(16),
                   child: Column(
                     children: [
-                      DropdownButtonFormField<String>(
-                        key: ValueKey(
-                          'language-${ref.watch(localeProvider).languageCode}-$_busy',
-                        ),
-                        initialValue: ref.watch(localeProvider).languageCode,
-                        decoration: InputDecoration(
-                          labelText: context.tr('language'),
-                        ),
-                        items: const [
-                          DropdownMenuItem(value: 'ar', child: Text('العربية')),
-                          DropdownMenuItem(value: 'en', child: Text('English')),
-                        ],
-                        onChanged: _busy
-                            ? null
-                            : (v) {
-                                if (v != null) {
-                                  _preference(
-                                    'language',
-                                    v,
-                                    () =>
-                                        ref
-                                            .read(localeProvider.notifier)
-                                            .state = Locale(
-                                          v,
-                                        ),
-                                  );
-                                }
-                              },
-                      ),
-                      const SizedBox(height: 16),
                       DropdownButtonFormField<ThemeMode>(
                         key: ValueKey('theme-${mode.name}-$_busy'),
                         initialValue: mode,

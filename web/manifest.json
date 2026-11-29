@@ -1,11 +1,11 @@
 {
-    "name": "pos_app",
-    "short_name": "pos_app",
+    "name": "Flow Till",
+    "short_name": "Flow Till",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#087F8C",
+    "theme_color": "#087F8C",
+    "description": "Flow Till — Offline point of sale and inventory for small shops.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
