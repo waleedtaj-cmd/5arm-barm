@@ -15,6 +15,8 @@ import 'package:store_desk/features/bills/screens/bills_history_screen.dart';
 import 'package:store_desk/models/bill.dart';
 import 'package:store_desk/models/product.dart';
 import 'package:store_desk/main.dart';
+import 'package:store_desk/features/settings/providers/store_identity_provider.dart';
+import 'support/memory_store_identity.dart';
 
 Product product({int stock = 3}) => Product(
   barcode: '123',
@@ -288,6 +290,78 @@ void main() {
     });
   }
   for (final language in ['ar', 'en']) {
+    testWidgets(
+      'saved store name replaces app branding in dashboard and app title in $language',
+      (tester) async {
+        final storage = MemoryStoreIdentity()..name = 'بقالة النور';
+        Widget app() => ProviderScope(
+          overrides: [
+            storeIdentityStorageProvider.overrideWithValue(storage),
+            localeProvider.overrideWith((ref) => Locale(language)),
+            inventoryProvider.overrideWith(() => _Inventory([])),
+            billsProvider.overrideWith(() => _Bills([])),
+            dashboardSummaryProvider.overrideWith(
+              (ref) async => {
+                'sales': 0,
+                'bills': 0,
+                'profit': 0,
+                'lowStock': 0,
+                'outOfStock': 0,
+              },
+            ),
+          ],
+          child: const MyApp(),
+        );
+        await tester.pumpWidget(app());
+        await tester.pumpAndSettle();
+        Text heading() => tester.widget<Text>(
+          find.byKey(const ValueKey('dashboard-store-name')),
+        );
+        expect(heading().data, 'بقالة النور');
+        expect(
+          tester.widget<MaterialApp>(find.byType(MaterialApp)).title,
+          'بقالة النور',
+        );
+        await tester.tap(
+          find.descendant(
+            of: find.byType(NavigationBar),
+            matching: find.byIcon(Icons.settings_outlined),
+          ),
+        );
+        await tester.pumpAndSettle();
+        const updatedName = 'Al Noor Market بقالة النور';
+        await tester.enterText(
+          find.byKey(const ValueKey('store-name-field')),
+          updatedName,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('save-store-name')));
+        await tester.pumpAndSettle();
+        expect(storage.name, updatedName);
+        expect(
+          tester.widget<MaterialApp>(find.byType(MaterialApp)).title,
+          updatedName,
+        );
+        await tester.tap(
+          find.descendant(
+            of: find.byType(NavigationBar),
+            matching: find.byIcon(Icons.space_dashboard_outlined),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(heading().data, updatedName);
+        expect(heading().maxLines, 1);
+        expect(heading().overflow, TextOverflow.ellipsis);
+        // A new app scope reloads the same name from local settings.
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpWidget(app());
+        await tester.pumpAndSettle();
+        expect(heading().data, updatedName);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+  for (final language in ['ar', 'en']) {
     for (final brightness in [Brightness.light, Brightness.dark]) {
       testWidgets(
         'phone shell $language $brightness has translated navigation and no overflow',
@@ -299,6 +373,9 @@ void main() {
           await tester.pumpWidget(
             ProviderScope(
               overrides: [
+                storeIdentityStorageProvider.overrideWithValue(
+                  MemoryStoreIdentity(),
+                ),
                 localeProvider.overrideWith((ref) => Locale(language)),
                 themeModeProvider.overrideWith(
                   (ref) => brightness == Brightness.light

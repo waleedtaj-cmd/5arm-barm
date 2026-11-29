@@ -1,12 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'core/config/app_config.dart';
 import 'core/database/database_helper.dart';
 import 'core/l10n/app_strings.dart';
 import 'core/providers/app_providers.dart';
 import 'core/theme/app_theme.dart';
 import 'features/dashboard/screens/dashboard_screen.dart';
 import 'features/settings/screens/settings_screen.dart';
+import 'features/settings/providers/store_identity_provider.dart';
 import 'features/inventory/screens/inventory_screen.dart';
 import 'features/billing/screens/billing_screen.dart';
 import 'features/bills/screens/bills_history_screen.dart';
@@ -52,7 +52,7 @@ class MyApp extends ConsumerWidget {
     locale: ref.watch(localeProvider),
     supportedLocales: const [Locale('ar'), Locale('en')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
-    title: AppConfig.appName,
+    title: ref.watch(storeDisplayNameProvider),
     debugShowCheckedModeBanner: false,
     theme: buildAppTheme(Brightness.light),
     darkTheme: buildAppTheme(Brightness.dark),

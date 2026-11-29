@@ -6,22 +6,45 @@ import 'package:store_desk/core/l10n/app_strings.dart';
 import 'package:store_desk/features/settings/providers/store_identity_provider.dart';
 import 'package:store_desk/features/settings/widgets/store_identity_settings.dart';
 import 'package:store_desk/shared/services/store_identity_storage.dart';
-
-class MemoryStoreIdentity implements StoreIdentityStorage {
-  String name = AppConfig.businessName;
-  bool failSave = false;
-  @override
-  Future<String> loadName() async => name;
-  @override
-  Future<void> saveName(String value) async {
-    if (failSave) {
-      throw StateError('storage unavailable');
-    }
-    name = value;
-  }
-}
+import 'support/memory_store_identity.dart';
 
 void main() {
+  test(
+    'display name loads from the saved identity and reacts to changes',
+    () async {
+      final storage = MemoryStoreIdentity()..name = 'بقالة النور';
+      final container = ProviderContainer(
+        overrides: [storeIdentityStorageProvider.overrideWithValue(storage)],
+      );
+      addTearDown(container.dispose);
+      expect(container.read(storeDisplayNameProvider), AppConfig.businessName);
+      await container.read(storeNameProvider.future);
+      expect(container.read(storeDisplayNameProvider), 'بقالة النور');
+      await container
+          .read(storeNameProvider.notifier)
+          .saveName('  Al Noor Market  ');
+      expect(container.read(storeDisplayNameProvider), 'Al Noor Market');
+      storage.failSave = true;
+      await expectLater(
+        container.read(storeNameProvider.notifier).saveName('Unsaved name'),
+        throwsStateError,
+      );
+      expect(container.read(storeDisplayNameProvider), 'Al Noor Market');
+    },
+  );
+  test('display name falls back safely if settings fail to load', () async {
+    final storage = MemoryStoreIdentity()..failLoad = true;
+    final container = ProviderContainer(
+      overrides: [storeIdentityStorageProvider.overrideWithValue(storage)],
+    );
+    addTearDown(container.dispose);
+    await expectLater(
+      container.read(storeNameProvider.future),
+      throwsStateError,
+    );
+    expect(container.read(storeDisplayNameProvider), AppConfig.businessName);
+  });
+
   test('validates blank, oversized and multiline names', () {
     expect(storeNameValidationKey('  '), 'storeNameRequired');
     expect(

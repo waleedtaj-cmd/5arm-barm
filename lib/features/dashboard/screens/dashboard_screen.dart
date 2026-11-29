@@ -7,6 +7,7 @@ import '../../../shared/widgets/pos_widgets.dart';
 import '../../inventory/providers/inventory_provider.dart';
 import '../../bills/providers/bills_provider.dart';
 import '../providers/dashboard_provider.dart';
+import '../../settings/providers/store_identity_provider.dart';
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
@@ -14,10 +15,19 @@ class DashboardScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final summary = ref.watch(dashboardSummaryProvider);
     final best = ref.watch(bestSellersProvider);
+    final storeName = ref.watch(storeDisplayNameProvider);
     void go(int index) => ref.read(navIndexProvider.notifier).state = index;
     return Scaffold(
       appBar: AppBar(
-        title: const Text(AppConfig.appName),
+        title: Tooltip(
+          message: storeName,
+          child: Text(
+            storeName,
+            key: const ValueKey('dashboard-store-name'),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
         actions: [
           IconButton(
             tooltip: context.tr('settings'),

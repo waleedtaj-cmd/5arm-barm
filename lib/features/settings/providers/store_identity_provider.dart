@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/config/app_config.dart';
 import '../../../shared/services/store_identity_storage.dart';
 
 final storeIdentityStorageProvider = Provider<StoreIdentityStorage>(
@@ -8,6 +9,15 @@ final storeIdentityStorageProvider = Provider<StoreIdentityStorage>(
 final storeNameProvider = AsyncNotifierProvider<StoreNameNotifier, String>(
   StoreNameNotifier.new,
 );
+
+/// Shared live identity for the dashboard and platform app title. Retain cached
+/// data during refresh and fall back safely while the local settings load.
+final storeDisplayNameProvider = Provider<String>((ref) {
+  final name = ref.watch(storeNameProvider).valueOrNull;
+  return name != null && storeNameValidationKey(name) == null
+      ? name.trim()
+      : AppConfig.businessName;
+});
 
 class StoreNameNotifier extends AsyncNotifier<String> {
   @override

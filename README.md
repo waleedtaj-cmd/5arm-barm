@@ -110,7 +110,7 @@ Settings currently exports a portable JSON backup to the clipboard and restores 
 
 ## Store name and mixed-language receipt fix (1.0.1 preview)
 
-Use **Settings → Store details → Store name → Save store name** (العربية: الإعدادات ← بيانات المتجر ← اسم المتجر). The name is stored locally in the existing settings table and appears in newly generated receipt PDFs, including reprints. Existing product/bill JSON backups do not include app preferences; changing the name does not modify historical bill rows.
+Use **Settings → Store details → Store name → Save store name** (العربية: الإعدادات ← بيانات المتجر ← اسم المتجر). The name is stored locally in the existing settings table and appears in the dashboard header, the platform app title and newly generated receipt PDFs, including reprints. Saving updates the in-app title immediately; restarting reloads the saved name. The Android launcher label/package identity remains 5arm-barm. Existing product/bill JSON backups do not include app preferences; changing the name does not modify historical bill rows.
 
 Arabic receipts now isolate Arabic and Latin/numeric text runs instead of making every string inherit RTL. CI checks actual PDF text layout on 58 mm, 80 mm and A4 in addition to Flutter tests.
 
