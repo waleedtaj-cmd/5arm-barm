@@ -23,8 +23,14 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: '3.50.1'
       - name: Install dependencies
-        run: flutter pub get
+        run: |
+          flutter pub get
+          mkdir -p build/sale-reports
+          flutter --version --machine > build/sale-reports/toolchain.json
+      - name: Test delivery and license tooling
+        run: python3 -m unittest discover -s tool/tests -v
       - name: Analyze
         run: flutter analyze
       - name: Test
@@ -43,6 +49,33 @@ jobs:
         run: |
           set -o pipefail
           flutter build apk --debug 2>&1 | python3 -u .github/scripts/report_flutter_tests.py "Android build diagnostic"
+      - name: Validate fail-closed release signing
+        run: |
+          set -euo pipefail
+          if flutter build apk --release > build/unsigned-release-check.log 2>&1; then
+            echo "::error::Release unexpectedly built without signing credentials"
+            exit 1
+          fi
+          if ! grep -q RELEASE_SIGNING_REQUIRED build/unsigned-release-check.log; then
+            tail -80 build/unsigned-release-check.log
+            echo "::error::Expected the explicit missing-signing-credentials guard"
+            exit 1
+          fi
+      - name: Validate optimized release with throwaway CI key
+        run: |
+          set -o pipefail
+          bash tool/validate_release.sh 2>&1 | python3 -u .github/scripts/report_flutter_tests.py "Release validation diagnostics"
+      - name: Prepare buyer source delivery
+        run: |
+          python3 tool/collect_licenses.py --output build/third-party-notices
+          python3 tool/create_delivery.py --output dist/delivery --reports build/sale-reports --notices build/third-party-notices
+      - name: Upload buyer source delivery
+        uses: actions/upload-artifact@v4
+        with:
+          name: 5arm-barm-buyer-source-kit
+          path: dist/delivery/*
+          if-no-files-found: error
+          retention-days: 14
       - name: Upload Android APK
         uses: actions/upload-artifact@v4
         with:

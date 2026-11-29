@@ -51,7 +51,7 @@ UI reads and mutates data through Riverpod providers. SQLite remains the source 
 ## Run locally
 
 Requirements:
-- Flutter SDK compatible with the Dart constraint in `pubspec.yaml`
+- Flutter SDK **3.50.1** (pinned in `.flutter-version` and CI), Java 17 and Android SDK
 - Android Studio / Xcode or another supported Flutter toolchain
 - Android device or emulator for camera scanning
 
@@ -95,7 +95,7 @@ Settings currently exports a portable JSON backup to the clipboard and restores 
 - JSON backup is clipboard-based in this iteration, not a file-picker workflow. Protect exported backups because they contain business and sales data.
 - This is a single-device offline database. There is no cloud synchronization, user authentication, multi-branch support or role-based access control.
 - Estimated profit uses the cost price saved on each sold line. Old products with cost price 0 will produce a gross estimate equal to the selling price; update their costs for meaningful profit reporting.
-- Run `flutter pub get`, `flutter analyze`, `flutter test` and a release build on the target Flutter SDK before marketplace delivery. The current editing environment has no Flutter/Dart SDK: new tests were added but not executed, and no successful analyze/test/APK build is claimed. Syntax, translation-key and asset checks do not substitute for Flutter validation.
+- Analysis, Flutter tests, mixed-language PDF extraction and the Android debug build passed on [CI for commit 176869a](https://github.com/waleedtaj-cmd/5arm-barm/actions/runs/46212606905). The source-sale tooling and release-signing checks require their own green run on the delivery commit. Automated checks do not replace physical-device, printer, update-data preservation or legal acceptance.
 
 ## Production checklist
 
@@ -115,3 +115,7 @@ Use **Settings → Store details → Store name → Save store name** (العر�
 Arabic receipts now isolate Arabic and Latin/numeric text runs instead of making every string inherit RTL. CI checks actual PDF text layout on 58 mm, 80 mm and A4 in addition to Flutter tests.
 
 A manual **Flutter CI** run on the feature branch can take `release_tag=v1.0.1-preview.1` to publish a GitHub prerelease only after analysis, tests, PDF text-layout checks and the APK build succeed. The release contains a **Debug APK**, not a production-signed build, and a SHA-256 checksum. Back up your data before replacing an installed app: debug signing certificates can differ between runners and prevent an in-place update. Publishing a preview does not merge code into `main`.
+
+## Source-code sale handoff
+
+See the [Arabic delivery index](docs/commercial/README_AR.md), [signing and buyer setup](docs/commercial/SIGNING_AR.md), [sale scope and rights disclosures](docs/commercial/SALE_SCOPE_AR.md), and [acceptance checklist](docs/commercial/ACCEPTANCE_AR.md). Release builds now require a private release key; there is no debug-signing fallback. The source archive grants no rights by itself and excludes production keys and customer data.

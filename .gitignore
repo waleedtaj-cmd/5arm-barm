@@ -10,3 +10,23 @@ android/local.properties
 # Local validation tools
 .venv/
 __pycache__/
+
+# Private signing credentials and customer data (never deliver these)
+android/key.properties
+**/*.jks
+**/*.keystore
+**/*.p12
+**/*.pfx
+**/*.pem
+**/*.key
+.env
+.env.*
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.log
+dist/
+
+# Local-only production key handover; never commit, even in a private repo
+/private-signing-delivery/
