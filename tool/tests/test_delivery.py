@@ -60,6 +60,13 @@ class DeliveryTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             delivery.validate_file("link.txt", link)
 
+    def test_handover_directory_and_any_dotenv_file_are_blocked(self):
+        path = self.root / "recovery-password.txt"
+        path.write_text("synthetic fixture only")
+        for name in ["private-signing-delivery/recovery-password.txt", "github-signing.env"]:
+            with self.assertRaises(ValueError):
+                delivery.validate_file(name, path)
+
     def test_license_inventory_preserves_notices_and_flags_missing(self):
         config_dir = self.root / ".dart_tool"
         config_dir.mkdir()

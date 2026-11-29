@@ -45,5 +45,30 @@ class SigningTests(unittest.TestCase):
         self.assertNotIn('signingConfigs.getByName("debug")', source)
 
 
+class ProductionCertificateTests(unittest.TestCase):
+    @staticmethod
+    def verifier():
+        spec = importlib.util.spec_from_file_location("verify_production_certificate", Path(__file__).parents[1] / "verify_production_certificate.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module.verify
+
+    def test_matching_certificate(self):
+        fingerprint = "ab" * 32
+        self.assertEqual(self.verifier()(f"Signer #1 certificate SHA-256 digest: {fingerprint}\n", fingerprint), fingerprint)
+
+    def test_wrong_missing_or_multiple_certificates_blocked(self):
+        expected = "ab" * 32
+        for report in ["", "Signer #1 certificate SHA-256 digest: " + "cd" * 32, ("Signer #1 certificate SHA-256 digest: " + expected + "\n") * 2]:
+            with self.assertRaises(ValueError):
+                self.verifier()(report, expected)
+
+    def test_debug_or_temporary_certificate_blocked(self):
+        fingerprint = "ab" * 32
+        for name in ["Android Debug", "CI VALIDATION ONLY"]:
+            with self.assertRaises(ValueError):
+                self.verifier()(f"Signer #1 certificate DN: CN={name}\nSigner #1 certificate SHA-256 digest: {fingerprint}", fingerprint)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -27,3 +27,6 @@ android/key.properties
 *.sqlite3
 *.log
 dist/
+
+# Local-only production key handover; never commit, even in a private repo
+/private-signing-delivery/

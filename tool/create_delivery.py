@@ -7,8 +7,8 @@ import re
 import subprocess
 import zipfile
 
-SECRET_SUFFIXES = {".jks", ".keystore", ".p12", ".pfx", ".pem", ".key", ".db", ".sqlite", ".sqlite3", ".apk", ".aab", ".log"}
-EXCLUDED_PARTS = {".git", ".dart_tool", "build", "dist", ".venv", "node_modules", ".gradle", "Pods"}
+SECRET_SUFFIXES = {".jks", ".keystore", ".p12", ".pfx", ".pem", ".key", ".db", ".sqlite", ".sqlite3", ".apk", ".aab", ".log", ".env"}
+EXCLUDED_PARTS = {".git", ".dart_tool", "build", "dist", ".venv", "node_modules", ".gradle", "Pods", "private-signing-delivery"}
 
 
 def validate_file(name, path):

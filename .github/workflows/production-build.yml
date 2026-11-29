@@ -31,14 +31,6 @@ jobs:
         with:
           channel: stable
           flutter-version: '3.50.1'
-      - name: Validate inputs and configure private signing
-        env:
-          BUYER_APPLICATION_ID: ${{ inputs.application_id }}
-          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: python3 tool/configure_ci_signing.py
       - name: Install dependencies and verify application
         run: |
           flutter pub get
@@ -50,13 +42,22 @@ jobs:
             sudo apt-get install -y poppler-utils
           fi
           python3 .github/scripts/check_receipt_text.py
+      - name: Validate inputs and configure private signing
+        env:
+          BUYER_APPLICATION_ID: ${{ inputs.application_id }}
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: python3 tool/configure_ci_signing.py
       - name: Build signed release APK and AAB
         run: |
           flutter build apk --release
           flutter build appbundle --release
           signer=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
           "$signer" verify --verbose --print-certs build/app/outputs/flutter-apk/app-release.apk > build/production-certificate.txt
-          ! grep -Eq 'Android Debug|CI VALIDATION ONLY' build/production-certificate.txt
+          python3 tool/verify_production_certificate.py build/production-certificate.txt
+          [[ "$("$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest application-id build/app/outputs/flutter-apk/app-release.apk)" == "$ORG_GRADLE_PROJECT_posApplicationId" ]]
           [[ "$("$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest debuggable build/app/outputs/flutter-apk/app-release.apk)" == false ]]
           (cd build && sha256sum app/outputs/flutter-apk/app-release.apk app/outputs/bundle/release/app-release.aab > SHA256SUMS-production.txt)
       - name: Upload signed customer deliverables
