@@ -107,3 +107,11 @@ Settings currently exports a portable JSON backup to the clipboard and restores 
 6. Configure release signing and privacy disclosures.
 7. Run analysis, tests and a signed release build.
 
+
+## Store name and mixed-language receipt fix (1.0.1 preview)
+
+Use **Settings → Store details → Store name → Save store name** (العربية: الإعدادات ← بيانات المتجر ← اسم المتجر). The name is stored locally in the existing settings table and appears in the dashboard header, the platform app title and newly generated receipt PDFs, including reprints. Saving updates the in-app title immediately; restarting reloads the saved name. The Android launcher label/package identity remains 5arm-barm. Existing product/bill JSON backups do not include app preferences; changing the name does not modify historical bill rows.
+
+Arabic receipts now isolate Arabic and Latin/numeric text runs instead of making every string inherit RTL. CI checks actual PDF text layout on 58 mm, 80 mm and A4 in addition to Flutter tests.
+
+A manual **Flutter CI** run on the feature branch can take `release_tag=v1.0.1-preview.1` to publish a GitHub prerelease only after analysis, tests, PDF text-layout checks and the APK build succeed. The release contains a **Debug APK**, not a production-signed build, and a SHA-256 checksum. Back up your data before replacing an installed app: debug signing certificates can differ between runners and prevent an in-place update. Publishing a preview does not merge code into `main`.
